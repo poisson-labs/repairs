@@ -1,0 +1,12 @@
+"""Repairs: which changes to a repository later needed a repair, read from its own history.
+
+`poisson_repairs.collect` reads a branch's landings from git, and from GitHub's API when asked,
+and gives the landings document that Poisson Graph's engine reads. `poisson_repairs.cli` is the
+`poisson-repairs` command.
+
+Importing this package loads none of its modules, no other package and no network module.
+"""
+
+__version__ = "0.1.0"
+
+__all__ = ["__version__"]
