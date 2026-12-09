@@ -109,7 +109,15 @@ def collect(
                 releases=(),
                 landings=(),
             )
-            return Collected(document=document, github="not_read", near_misses=0, tags_skipped=0)
+            # GitHub is still read, so that a run without --offline reads it or is refused.
+            if github is not None:
+                _Joined.read(github, slug, [])
+            return Collected(
+                document=document,
+                github="not_read" if github is None else "read",
+                near_misses=0,
+                tags_skipped=0,
+            )
         rules, pattern = load_settings(read_blob(git, tip, SETTINGS_FILE))
         entries = read_landings(git, tip)
         skipped = read_changes(git, entries, rules)
