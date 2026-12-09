@@ -65,7 +65,9 @@ tag = 'v[0-9]+(\.[0-9]+){1,3}'
 A file is read only as git has it in a commit. Settings that would change what git reads (a
 diff algorithm, the indent heuristic, an attributes file, ignored revisions for blame, rename
 detection, grafts and replace refs, an external diff or a text conversion) are set aside, so two
-machines give the same document for the same head.
+machines give the same document for the same head. One exception: with git 2.40 or newer, the
+commit's own `.gitattributes` can mark a file binary; older git has no way to read attributes
+from a commit, so it judges a file binary by its bytes alone.
 
 ### GitHub
 
