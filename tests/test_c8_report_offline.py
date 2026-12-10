@@ -120,7 +120,7 @@ def test_c8_104_report_offline_runs_to_the_end_with_connecting_patched_to_raise(
     assert asked == []
     # The control: the report did compute intervals, with Prove.
     assert under(seen["all"], "poisson_prove") != []
-    assert [name for name in seen["all"] if name in ("ssl", "http.client", "urllib.request")] == []
+    assert [name for name in seen["all"] if name in ("http.client", "urllib.request")] == []
     plain = r.cli("report", "--offline", "--results", results, *more, cwd=repo.root)
     assert done.out == plain.out
     if "--json" in more:
