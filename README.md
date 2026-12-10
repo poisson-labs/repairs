@@ -2,10 +2,11 @@
 
 Which changes to a repository later needed a repair, read from its own history.
 
-This repository is private and has had no release yet. It holds two parts: the collectors,
+This repository is private and has had no release yet. It holds three parts: the collectors,
 which read one branch of a git repository, and its pull requests on GitHub, into a landings
-document that Poisson Graph's engine reads; and the report, which turns that document into
-defect rates with their intervals.
+document that Poisson Graph's engine reads; the report, which turns that document into defect
+rates with their intervals; and the results file with its GitHub Action, which keep one line of
+those numbers for every head of the branch, in the repository itself.
 
 | command | what it does |
 |---|---|
@@ -13,6 +14,8 @@ defect rates with their intervals.
 | `report` | prints the branch's repairs report, or with `--json` its result document |
 | `candidates` | prints pairs of landings worth a look; nothing it prints is counted |
 | `confirm` | records that one landing repaired another |
+| `append` | adds this head's line to the results file |
+| `init` | writes the workflow that runs the Action, and a settings template |
 
 - Python 3.11 to 3.14, and git 2.24 or newer on the path. Tested on macOS and Linux. MIT
   licensed.
@@ -20,10 +23,13 @@ defect rates with their intervals.
   document, links repairs and counts them; and `poisson-prove` (0.6.0 or newer), which computes
   every interval, p-value and detection limit a report holds. This package computes none of its
   own.
-- It reads git read only: it never writes to the repository or its index. The one file it writes
-  in a working tree is the one `confirm` is asked to write.
+- It never writes to the repository's index, its working tree's tracked files or its local
+  branches. The files it writes in a working tree are the ones `confirm` and `init` are asked to
+  write; `append --to branch:` writes only to a branch of `origin`, through `git push`.
 - It opens a connection only to read GitHub's API, with GET only, and only without `--offline`.
-  `confirm` never reads GitHub. It calls no model and sends nothing anywhere else.
+  `append --to branch:` also runs `git ls-remote`, `git fetch` and `git push` against the
+  repository's own `origin`. `confirm` and `init` never read GitHub. It calls no model and sends
+  nothing anywhere else.
 
 ## Install
 
@@ -349,6 +355,166 @@ or their own tools. It is read from the working tree by the plain report alone, 
 suggested pair that is not confirmed under `Suggested, not counted`. It changes no count and no
 byte of the result document. Both files hold ids only: a line with any other key is refused.
 
+## `append` and the results file
+
+    poisson-repairs append [--to <where>] [--checkout <dir>] [--repo <owner/name>]
+                           [--branch <name>] [--token-env <NAME>]
+
+It computes the result document for the head of the branch, as `report --json` would with
+GitHub read, and adds it as one line to the results file, `results.jsonl`. The four options
+after `--to` are `collect`'s. There is no `--offline`, no `--inferred` and no option for the
+window: a line is always computed with GitHub read, the same-lines rule off and the settings
+committed at the head.
+
+| `--to` | where the file is |
+|---|---|
+| `branch:<name>` | the default, `branch:poisson-repairs`: a branch of `origin` that holds `results.jsonl` and nothing else |
+| `file:<path>` | a file on disk, written whole. Nothing is committed; a later step of the caller's commits it |
+
+The default is a branch because a protected default branch refuses a push.
+
+**One line per head, for good.** A head gets at most one line. When the file already holds a
+line for this repo, branch and head, `append` writes nothing, reads nothing of GitHub, prints
+`This head already has a line. Nothing was appended.` and exits 0. Otherwise it prints the plain
+report, then `Appended one line for this head.`. A line is never changed, reordered or removed,
+and the file is never sorted, so it is in the order the lines were appended. That is not always
+time order: a rewritten history can put an earlier `as_of` after a later one. Lines for heads
+that are no longer on the branch stay where they are. A head no run finished for has no line,
+and nothing is lost by that: every line holds the full counts as of its own head.
+
+Each line's `new_links` lists the links no earlier line listed, and each comparison's
+`first_seen` is the `as_of` of the first line that declared that process change. So `report
+--results results.jsonl` can say which changes were declared in hindsight.
+
+**Why no offline line.** A line written without GitHub would hold no labeled number, and since
+a head gets one line, it would stop any later run from recording that head's real ones. A run
+without GitHub is read with `report --offline`. A repo that is not on GitHub keeps no results
+file in this version.
+
+**A results branch.**
+
+- Its name is 1 to 200 ASCII letters, digits, `.`, `_`, `-` and `/`, starts with a letter or a
+  digit, has no `..` or `//`, does not end in `/`, `.` or `.lock`, and is not the measured
+  branch. Anything else is refused before git runs.
+- It is read from `origin` alone, with `git ls-remote` and `git fetch`. A local branch of that
+  name is never read or used.
+- A branch that holds anything but the one file `results.jsonl` is refused and left as it was,
+  so pointing `append` at a code branch cannot wipe it.
+- The new commit's tree is that one file, and its parent is the tip that was read, or none on
+  first use. It is pushed with `git push origin <commit>:refs/heads/<name>`, never forced.
+- When the push is refused, `append` reads the branch's tip again. If it did not move, the push
+  was refused for another reason (a branch rule, no write access, the network) and the run
+  stops. If it moved, another run got there first: the file is read and checked again and the
+  line computed again against it, without reading GitHub again, and pushed once more. If the
+  other run wrote this head, nothing is appended. A second refusal stops the run.
+- Nothing local moves: the checked-out branch, `HEAD`, the index, the working tree and every
+  local branch are as they were. git itself records a successful push in
+  `refs/remotes/origin/<name>` when the clone tracks origin's branches. The fetch moves no ref;
+  what is left behind is objects and `FETCH_HEAD`.
+- The commit names nobody: author and committer are `poisson-repairs
+  <poisson-repairs@noreply.invalid>`, both dated the line's `as_of`, and the message is
+  `poisson-repairs: results for <head>`. `user.name` and `user.email` are never read, so a
+  runner with neither set works. The commit is not signed; a branch rule that requires signed
+  commits refuses the push.
+- The token is never put in a git command or an address. git pushes with the credentials the
+  checkout already has.
+
+**A results file that cannot be read is never written to.** A file that is not UTF-8, does not
+end in a newline, or holds a line that is not a result document of this version is refused and
+left byte for byte as it was. A line of a newer schema is refused with its own sentence. An
+empty file, or none, is a file with no line.
+
+**Refusals** follow the other commands: one sentence on standard error, exit 1, nothing written.
+No sentence holds a remote's address, a credential, a branch or tag name, a commit id or a path
+given, and nothing git printed is passed on.
+
+| reason | when |
+|---|---|
+| `to` | `--to` is not `branch:<name>` or `file:<path>`, the name breaks the rule above, or it is the measured branch |
+| `remote` | a branch target and no `origin` remote, or the branch could not be read from it |
+| `target` | the branch holds anything but the one file |
+| `not_read` | the call was given no GitHub access |
+| `push` | the push was refused and the tip had not moved |
+| `moved` | the second push was refused too |
+| `out` | the file's folder does not exist, or the file could not be written |
+
+A refusal of `collect` or of the report (`empty`, `config`, `confirmed`, `results`,
+`newer_results`, `git`, and the GitHub reasons) passes through with its own sentence.
+
+### What a line holds
+
+One `poisson-repairs.result/1` document, the one `report --json` prints, described above. It
+holds counts, rates, landing ids, pull request numbers, release tags, the names of the parts
+of the system and of declared process changes, the measured branch and the repo's
+`owner/name`, and no title, body, path, author, model, token count or cost. When the owner is a
+person's account, or the measured branch is named after a person, that name is in the file.
+
+The package ships the document's JSON Schema (draft 2020-12),
+`poisson_repairs/schemas/result-1.schema.json`:
+
+```python
+from importlib import resources
+
+text = resources.files("poisson_repairs").joinpath("schemas/result-1.schema.json").read_text()
+```
+
+Every object in it lists its properties, requires all of them and allows no other, with two
+exceptions: `by_node`, whose keys are the names of the system's parts, and `inferred`, which is
+`{"on": false}` or its four keys. Until a `/2` exists the document only gains keys: a reader of
+`/1` passes over a key it does not know and refuses a line whose schema number is above 1.
+
+## `init` and the Action
+
+    poisson-repairs init [--checkout <dir>] [--branch <name>]
+
+writes two files at the top of the working tree and commits nothing:
+
+| file | what | when it is already there |
+|---|---|---|
+| `.github/workflows/poisson-repairs.yml` | the workflow below, for the branch | the same bytes: left. Other bytes: refused, and neither file is written |
+| `.poisson/repairs.toml` | a settings template in which every line is a comment, so every default holds | left exactly as it is |
+
+`--branch` is the branch to measure; without it, the branch checked out (a detached head is
+refused). Its name must be 1 to 200 ASCII letters, digits, `.`, `_`, `-` and `/`, so it is
+written into the workflow in single quotes with nothing to escape. `init` reads nothing of
+GitHub and runs no git command but `rev-parse` and `symbolic-ref`. It prints one line per file.
+Commit both files on the measured branch to start the Action.
+
+**The workflow** runs on `push` to the measured branch only, so on every merge, and on no other
+event: not on a pull request, not on a push to any other branch, the results branch included.
+A pull request from a fork never runs it. Its one job:
+
+- grants `contents: write` (to push the results branch), `pull-requests: read` and
+  `issues: read` (to read the `Repairs` lines and ask whether a number they name is an issue),
+  and nothing else;
+- checks out with `fetch-depth: 0`, since the landings are the whole first-parent history;
+- runs `poisson-labs/repairs` at one commit, with the branch;
+- is in one `concurrency` group, `poisson-repairs`, that never cancels a run that has started,
+  so two merges do not append at once. GitHub may still drop a run that is waiting when a newer
+  one arrives; that head then has no line.
+
+Every `uses:` in the workflow and in `action.yml` names a full commit id, never a tag or a
+branch.
+
+**The Action**, `action.yml` at the top of this repository, is a composite action with three
+inputs: `branch` (required: the measured branch), `to` (default `branch:poisson-repairs`) and
+`token` (default the workflow's own token). It sets up Python 3.12; installs every dependency
+from `action/requirements.txt`, each pinned to one version with its hashes, with
+`--require-hashes`; then installs `poisson-repairs` at one version with `--no-deps`; and runs
+`poisson-repairs append`. So a rerun on another day installs the same files and a line's
+`versions` does not drift. Every input reaches the command through the step's environment and a
+quoted shell variable; no command holds an expression an input could be read in. When `append`
+refuses, the job fails and nothing was written.
+
+**What it never does.** It sends nothing to Poisson Labs and has no setting that would: no
+telemetry, no version check. It contacts PyPI to install, GitHub's API for the repository it
+runs in (GET only), and that repository's own `origin`, with `git fetch` and `git push`, for
+the results branch. It never pushes to the measured branch, never forces a push, never opens a
+pull request, an issue or a comment, and never writes a file outside the results branch.
+
+Without Actions, the same runs locally: `poisson-repairs append --to file:<path>` with a token
+in `GITHUB_TOKEN`, or `report`.
+
 ## From Python
 
 ```python
@@ -376,6 +542,18 @@ run no program, open no file or connection and read no clock. `candidates(inputs
 `confirm(checkout, branch=..., repairing=..., repaired=...)` are the two commands as calls. A
 refused run raises `ReportError`, whose `reason` is one of `REPORT_REASONS`, or the collector's
 `CollectError` unchanged.
+
+```python
+from poisson_repairs.action import DEFAULT_TO, append, init, workflow_text
+
+done = append(".", repo=None, branch=None, github=GitHubAccess(...), to=DEFAULT_TO)
+print(done.head, done.written, done.line)  # the head's line as it is in the file
+init(".", branch="main")                   # Inited(workflow_written=..., config_written=...)
+```
+
+`append` refuses with `AppendError`, whose `reason` is one of `APPEND_REASONS`; a refusal of
+`collect` or of the report passes through unchanged. With `github=None` it is refused
+(`not_read`).
 
 ## Development
 

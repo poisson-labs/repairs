@@ -1,0 +1,40 @@
+# Appends one line to the repository's repairs results for the head of the measured branch:
+# the counts as of that head, read from git and from GitHub's API. The line goes to the branch
+# poisson-repairs on origin by default, which holds that one file. Nothing is sent anywhere else.
+name: 'Poisson Repairs'
+description: 'Append one line of repairs counts for the pushed head to a results file in this repository.'
+inputs:
+  branch:
+    description: 'The branch measured. Run the workflow on pushes to this branch alone.'
+    required: true
+  to:
+    description: 'Where the line goes: branch:<name> on origin, or file:<path> for a later step to commit.'
+    required: false
+    default: 'branch:poisson-repairs'
+  token:
+    description: 'The token GitHub''s API is read with. The push uses the credentials of the checkout.'
+    required: false
+    default: '${{ github.token }}'
+runs:
+  using: 'composite'
+  steps:
+    - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
+      with:
+        python-version: '3.12'
+    - name: Install
+      shell: bash
+      env:
+        PIP_DISABLE_PIP_VERSION_CHECK: '1'
+      run: |
+        python -m venv "$RUNNER_TEMP/repairs-venv"
+        "$RUNNER_TEMP/repairs-venv/bin/python" -m pip install --quiet --require-hashes -r "$GITHUB_ACTION_PATH/action/requirements.txt"
+        "$RUNNER_TEMP/repairs-venv/bin/python" -m pip install --quiet --no-deps "poisson-repairs==0.1.0"
+        "$RUNNER_TEMP/repairs-venv/bin/python" -m pip check
+        echo "$RUNNER_TEMP/repairs-venv/bin" >> "$GITHUB_PATH"
+    - name: Append
+      shell: bash
+      env:
+        GITHUB_TOKEN: '${{ inputs.token }}'
+        REPAIRS_BRANCH: '${{ inputs.branch }}'
+        REPAIRS_TO: '${{ inputs.to }}'
+      run: poisson-repairs append --branch "$REPAIRS_BRANCH" --to "$REPAIRS_TO"

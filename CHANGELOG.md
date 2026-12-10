@@ -35,3 +35,22 @@ All notable changes to Poisson Repairs are written here. The format follows
   `Report` and `Candidate`; `ReportError` and `REPORT_REASONS`.
 - A dependency on `poisson-prove` (0.6.0 or newer): every interval, p-value and detection limit
   in a report is computed by `poisson_prove.stats`.
+- `poisson-repairs append`: computes the result document for the head of the measured branch,
+  with GitHub read, and adds it as one line to a results file, `results.jsonl`, unless the file
+  already holds a line for that head. `--to branch:<name>` (the default,
+  `branch:poisson-repairs`) keeps the file on a branch of `origin` that holds that one file;
+  `--to file:<path>` writes a file on disk. A line is never changed, reordered or removed. On a
+  branch, a push refused because another run got there first is retried once against the file
+  as it then is; no push is ever forced, and nothing local moves. The commit names nobody.
+- `poisson-repairs init`: writes `.github/workflows/poisson-repairs.yml`, which runs the Action
+  on every push to the measured branch, and `.poisson/repairs.toml`, a settings template in
+  which every line is a comment. Commits nothing and never changes an existing settings file.
+- `action.yml`: a composite GitHub Action that sets up Python 3.12, installs the hashed lock
+  in `action/requirements.txt` and then `poisson-repairs` at one version, and runs `append`.
+  The workflow `init` writes grants `contents: write`, `pull-requests: read` and `issues:
+  read`, and names every action by a full commit id.
+- `poisson_repairs.action`: `append`, `init` and `workflow_text` as calls; the records
+  `Appended` and `Inited`; `AppendError` and `APPEND_REASONS`; `DEFAULT_TO`, `WORKFLOW_PATH`,
+  `CONFIG_PATH` and `ACTION_COMMIT`.
+- `poisson_repairs/schemas/result-1.schema.json`: a JSON Schema (draft 2020-12) of the result
+  document, `poisson-repairs.result/1`, shipped in the package.
