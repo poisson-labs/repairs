@@ -1,0 +1,670 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/poisson-labs/repairs/blob/main/src/poisson_repairs/schemas/result-1.schema.json",
+  "type": "object",
+  "properties": {
+    "schema": {
+      "const": "poisson-repairs.result/1"
+    },
+    "repo": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9._-]+/[A-Za-z0-9._-]+$"
+    },
+    "branch": {
+      "type": "string"
+    },
+    "head": {
+      "$ref": "#/$defs/id"
+    },
+    "as_of": {
+      "$ref": "#/$defs/time"
+    },
+    "window_days": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "min_lines": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "versions": {
+      "type": "object",
+      "properties": {
+        "poisson-repairs": {
+          "type": "string"
+        },
+        "poisson-graph": {
+          "type": "string"
+        },
+        "poisson-prove": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "poisson-repairs",
+        "poisson-graph",
+        "poisson-prove"
+      ],
+      "additionalProperties": false
+    },
+    "github": {
+      "enum": [
+        "read",
+        "not_read"
+      ]
+    },
+    "landings": {
+      "type": "object",
+      "properties": {
+        "all": {
+          "$ref": "#/$defs/count"
+        },
+        "matured": {
+          "$ref": "#/$defs/count"
+        },
+        "with_pr": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0
+        }
+      },
+      "required": [
+        "all",
+        "matured",
+        "with_pr"
+      ],
+      "additionalProperties": false
+    },
+    "labeled": {
+      "$ref": "#/$defs/labeled_family"
+    },
+    "revert": {
+      "$ref": "#/$defs/family"
+    },
+    "confirmed": {
+      "$ref": "#/$defs/family"
+    },
+    "inferred": {
+      "type": "object",
+      "properties": {
+        "on": {
+          "type": "boolean"
+        },
+        "low": {
+          "$ref": "#/$defs/rate"
+        },
+        "high": {
+          "$ref": "#/$defs/rate"
+        },
+        "interval": {
+          "$ref": "#/$defs/interval"
+        }
+      },
+      "required": [
+        "on"
+      ],
+      "additionalProperties": false
+    },
+    "escapes": {
+      "type": "object",
+      "properties": {
+        "labeled": {
+          "$ref": "#/$defs/escapes_or_null"
+        },
+        "revert": {
+          "$ref": "#/$defs/escapes"
+        },
+        "confirmed": {
+          "$ref": "#/$defs/escapes"
+        },
+        "inferred": {
+          "$ref": "#/$defs/escapes_or_null"
+        }
+      },
+      "required": [
+        "labeled",
+        "revert",
+        "confirmed",
+        "inferred"
+      ],
+      "additionalProperties": false
+    },
+    "curve": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "properties": {
+        "family": {
+          "const": "labeled"
+        },
+        "days": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/count"
+          }
+        },
+        "repaired_share": {
+          "type": "array",
+          "items": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+          }
+        }
+      },
+      "required": [
+        "family",
+        "days",
+        "repaired_share"
+      ],
+      "additionalProperties": false
+    },
+    "periods": {
+      "type": [
+        "array",
+        "null"
+      ],
+      "items": {
+        "$ref": "#/$defs/period"
+      }
+    },
+    "comparisons": {
+      "type": [
+        "array",
+        "null"
+      ],
+      "items": {
+        "$ref": "#/$defs/comparison"
+      }
+    },
+    "by_class": {
+      "type": "object",
+      "properties": {
+        "product": {
+          "$ref": "#/$defs/pair"
+        },
+        "tests_ci": {
+          "$ref": "#/$defs/pair"
+        },
+        "docs": {
+          "$ref": "#/$defs/pair"
+        }
+      },
+      "required": [
+        "product",
+        "tests_ci",
+        "docs"
+      ],
+      "additionalProperties": false
+    },
+    "by_node": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "additionalProperties": {
+        "$ref": "#/$defs/pair"
+      }
+    },
+    "new_links": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/link"
+      }
+    }
+  },
+  "required": [
+    "schema",
+    "repo",
+    "branch",
+    "head",
+    "as_of",
+    "window_days",
+    "min_lines",
+    "versions",
+    "github",
+    "landings",
+    "labeled",
+    "revert",
+    "confirmed",
+    "inferred",
+    "escapes",
+    "curve",
+    "periods",
+    "comparisons",
+    "by_class",
+    "by_node",
+    "new_links"
+  ],
+  "additionalProperties": false,
+  "$defs": {
+    "id": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{40}$"
+    },
+    "time": {
+      "type": "string",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\\.[0-9]{1,6})?Z$"
+    },
+    "time_or_null": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\\.[0-9]{1,6})?Z$"
+    },
+    "count": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "pull": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 1
+    },
+    "number_or_null": {
+      "type": [
+        "number",
+        "null"
+      ]
+    },
+    "rate": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "properties": {
+        "k": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "n": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "share": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "lo": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "hi": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "level": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "method": {
+          "const": "wilson"
+        }
+      },
+      "required": [
+        "k",
+        "n",
+        "share",
+        "lo",
+        "hi",
+        "level",
+        "method"
+      ],
+      "additionalProperties": false
+    },
+    "interval": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "properties": {
+        "lo": {
+          "type": "number"
+        },
+        "hi": {
+          "type": "number"
+        },
+        "level": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        }
+      },
+      "required": [
+        "lo",
+        "hi",
+        "level"
+      ],
+      "additionalProperties": false
+    },
+    "unresolved": {
+      "type": "object",
+      "properties": {
+        "self": {
+          "$ref": "#/$defs/count"
+        },
+        "issue": {
+          "$ref": "#/$defs/count"
+        },
+        "not_merged": {
+          "$ref": "#/$defs/count"
+        },
+        "not_on_branch": {
+          "$ref": "#/$defs/count"
+        },
+        "later": {
+          "$ref": "#/$defs/count"
+        },
+        "unknown": {
+          "$ref": "#/$defs/count"
+        },
+        "other_repo": {
+          "$ref": "#/$defs/count"
+        }
+      },
+      "required": [
+        "self",
+        "issue",
+        "not_merged",
+        "not_on_branch",
+        "later",
+        "unknown",
+        "other_repo"
+      ],
+      "additionalProperties": false
+    },
+    "family": {
+      "type": "object",
+      "properties": {
+        "repairing": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "repaired": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "repaired_in_window": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "rate": {
+          "$ref": "#/$defs/rate"
+        },
+        "unresolved": {
+          "$ref": "#/$defs/unresolved"
+        }
+      },
+      "required": [
+        "repairing",
+        "repaired",
+        "repaired_in_window",
+        "rate",
+        "unresolved"
+      ],
+      "additionalProperties": false
+    },
+    "labeled_family": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "properties": {
+        "repairing": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "repaired": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "repaired_in_window": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "rate": {
+          "$ref": "#/$defs/rate"
+        },
+        "unresolved": {
+          "$ref": "#/$defs/unresolved"
+        },
+        "issue_repairs": {
+          "$ref": "#/$defs/count"
+        },
+        "near_misses": {
+          "$ref": "#/$defs/count"
+        }
+      },
+      "required": [
+        "repairing",
+        "repaired",
+        "repaired_in_window",
+        "rate",
+        "unresolved",
+        "issue_repairs",
+        "near_misses"
+      ],
+      "additionalProperties": false
+    },
+    "release": {
+      "type": "object",
+      "properties": {
+        "tag": {
+          "type": "string"
+        },
+        "held": {
+          "$ref": "#/$defs/count"
+        },
+        "shipped": {
+          "$ref": "#/$defs/count"
+        }
+      },
+      "required": [
+        "tag",
+        "held",
+        "shipped"
+      ],
+      "additionalProperties": false
+    },
+    "escapes": {
+      "type": "object",
+      "properties": {
+        "links": {
+          "$ref": "#/$defs/count"
+        },
+        "releases": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/release"
+          }
+        }
+      },
+      "required": [
+        "links",
+        "releases"
+      ],
+      "additionalProperties": false
+    },
+    "escapes_or_null": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "properties": {
+        "links": {
+          "$ref": "#/$defs/count"
+        },
+        "releases": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/release"
+          }
+        }
+      },
+      "required": [
+        "links",
+        "releases"
+      ],
+      "additionalProperties": false
+    },
+    "pair": {
+      "type": "object",
+      "properties": {
+        "labeled": {
+          "$ref": "#/$defs/rate"
+        },
+        "revert": {
+          "$ref": "#/$defs/rate"
+        }
+      },
+      "required": [
+        "labeled",
+        "revert"
+      ],
+      "additionalProperties": false
+    },
+    "period": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "from": {
+          "$ref": "#/$defs/time_or_null"
+        },
+        "to": {
+          "$ref": "#/$defs/time_or_null"
+        },
+        "rate": {
+          "$ref": "#/$defs/rate"
+        }
+      },
+      "required": [
+        "name",
+        "from",
+        "to",
+        "rate"
+      ],
+      "additionalProperties": false
+    },
+    "comparison": {
+      "type": "object",
+      "properties": {
+        "before": {
+          "type": "string"
+        },
+        "after": {
+          "type": "string"
+        },
+        "at": {
+          "$ref": "#/$defs/time"
+        },
+        "p": {
+          "$ref": "#/$defs/number_or_null"
+        },
+        "p_holm": {
+          "$ref": "#/$defs/number_or_null"
+        },
+        "difference": {
+          "$ref": "#/$defs/interval"
+        },
+        "smallest_fall": {
+          "$ref": "#/$defs/number_or_null"
+        },
+        "word": {
+          "enum": [
+            "too small to tell",
+            "lower",
+            "higher",
+            "no significant change"
+          ]
+        },
+        "first_seen": {
+          "$ref": "#/$defs/time_or_null"
+        },
+        "hindsight": {
+          "type": [
+            "boolean",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "before",
+        "after",
+        "at",
+        "p",
+        "p_holm",
+        "difference",
+        "smallest_fall",
+        "word",
+        "first_seen",
+        "hindsight"
+      ],
+      "additionalProperties": false
+    },
+    "link": {
+      "type": "object",
+      "properties": {
+        "from": {
+          "$ref": "#/$defs/id"
+        },
+        "to": {
+          "$ref": "#/$defs/id"
+        },
+        "from_pr": {
+          "$ref": "#/$defs/pull"
+        },
+        "to_pr": {
+          "$ref": "#/$defs/pull"
+        },
+        "basis": {
+          "enum": [
+            "labeled",
+            "revert",
+            "confirmed",
+            "inferred"
+          ]
+        },
+        "class": {
+          "enum": [
+            "product",
+            "tests_ci",
+            "docs"
+          ]
+        },
+        "days": {
+          "type": "number",
+          "minimum": 0
+        },
+        "escape": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "from",
+        "to",
+        "from_pr",
+        "to_pr",
+        "basis",
+        "class",
+        "days",
+        "escape"
+      ],
+      "additionalProperties": false
+    }
+  }
+}

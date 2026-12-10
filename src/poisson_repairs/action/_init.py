@@ -1,0 +1,126 @@
+"""`init`: write the workflow and the settings template into the working tree, and commit
+nothing. It reads nothing of GitHub and runs no git subcommand but `rev-parse` and
+`symbolic-ref`."""
+
+from __future__ import annotations
+
+import os
+import shutil
+import tempfile
+
+from poisson_repairs.collect._git import Git
+from poisson_repairs.collect._history import current_branch
+
+from ._records import (
+    BRANCH_DETACHED,
+    BRANCH_RULE,
+    CONFIG_PATH,
+    EXISTS,
+    INIT_NO_TREE,
+    INIT_OUT,
+    WORKFLOW_PATH,
+    AppendError,
+    Inited,
+    is_branch_name,
+)
+from ._templates import CONFIG_TEXT, workflow_text
+
+#: The only subcommands `init` runs.
+_ALLOWED = frozenset({"rev-parse", "symbolic-ref"})
+
+
+def init(checkout: str | os.PathLike[str], *, branch: str | None) -> Inited:
+    """Write `.github/workflows/poisson-repairs.yml` (`workflow_text` for the branch) and
+    `.poisson/repairs.toml` (a template in which every line is a comment) at the top of the
+    working tree `checkout` is in. `branch` is the branch to measure, or None for the one checked
+    out. A workflow already there with the same bytes is left; one with other bytes is refused
+    (`exists`) and nothing is written. A settings file already there is never changed."""
+    if not isinstance(checkout, (str, os.PathLike)):
+        raise TypeError("checkout is not a text or a path")
+    folder = os.fspath(checkout)
+    if not isinstance(folder, str):
+        raise TypeError("checkout is not a text path")
+    if branch is not None and not isinstance(branch, str):
+        raise TypeError("branch is not a text or None")
+    if branch is not None and not is_branch_name(branch):
+        raise AppendError(BRANCH_RULE, reason="branch")
+    if not os.path.isdir(folder):
+        raise AppendError(INIT_NO_TREE, reason="out")
+
+    with Git(folder, environ=os.environ, allowed=_ALLOWED, probe=False) as git:
+        code, out = git.run("rev-parse", "--show-toplevel", ok=None)
+        top = os.fsdecode(out.rstrip(b"\n"))
+        if code != 0 or not top:
+            raise AppendError(INIT_NO_TREE, reason="out")
+        name = branch if branch is not None else current_branch(git)
+    if name is None:
+        raise AppendError(BRANCH_DETACHED, reason="branch")
+    if not is_branch_name(name):
+        raise AppendError(BRANCH_RULE, reason="branch")
+
+    text = workflow_text(name).encode("ascii")
+    workflow = os.path.join(top, *WORKFLOW_PATH.split("/"))
+    config = os.path.join(top, *CONFIG_PATH.split("/"))
+
+    write_workflow = True
+    if os.path.lexists(workflow):
+        if not os.path.isfile(workflow) or os.path.islink(workflow):
+            raise AppendError(EXISTS, reason="exists")
+        try:
+            with open(workflow, "rb") as file:
+                held = file.read(len(text) + 1)
+        except OSError:
+            raise AppendError(INIT_OUT, reason="out") from None
+        if held != text:
+            raise AppendError(EXISTS, reason="exists")
+        write_workflow = False
+    write_config = not os.path.lexists(config)
+
+    made: list[str] = []
+    written: list[str] = []
+    try:
+        if write_workflow:
+            _write_new(workflow, text, top=top, made=made)
+            written.append(workflow)
+        if write_config:
+            _write_new(config, CONFIG_TEXT.encode("ascii"), top=top, made=made)
+            written.append(config)
+    except OSError:
+        for path in written:
+            try:
+                os.unlink(path)
+            except OSError:
+                pass
+        for path in reversed(made):
+            shutil.rmtree(path, ignore_errors=True)
+        raise AppendError(INIT_OUT, reason="out") from None
+    return Inited(workflow_written=write_workflow, config_written=write_config)
+
+
+def _write_new(path: str, data: bytes, *, top: str, made: list[str]) -> None:
+    """Write a file that is not there yet, whole, making its folders and noting each one made."""
+    folder = os.path.dirname(path)
+    missing: list[str] = []
+    walk = folder
+    while not os.path.isdir(walk) and walk != top:
+        missing.append(walk)
+        walk = os.path.dirname(walk)
+    for one in reversed(missing):
+        os.mkdir(one)
+        made.append(one)
+    handle, temporary = tempfile.mkstemp(prefix=".poisson-repairs-", suffix=".tmp", dir=folder)
+    try:
+        with os.fdopen(handle, "wb") as file:
+            file.write(data)
+            file.flush()
+            os.fsync(file.fileno())
+        mask = os.umask(0o022)
+        os.umask(mask)
+        os.chmod(temporary, 0o666 & ~mask)
+        os.replace(temporary, path)
+    except OSError:
+        try:
+            os.unlink(temporary)
+        except OSError:
+            pass
+        raise

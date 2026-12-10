@@ -115,9 +115,20 @@ def _environment(base: Mapping[str, str]) -> dict[str, str]:
 
 class Git:
     """git, run read only against one repository. Use it as a context manager: it holds an
-    empty folder that stands in for the working tree, removed on exit."""
+    empty folder that stands in for the working tree, removed on exit.
 
-    def __init__(self, folder: str, *, environ: Mapping[str, str]) -> None:
+    `allowed` is the set of subcommands this instance may run, `READ_ONLY` unless a caller that
+    writes names more. With `probe` off, `git version` is not run and the floor is not checked:
+    for a caller that runs only `rev-parse` and `symbolic-ref`."""
+
+    def __init__(
+        self,
+        folder: str,
+        *,
+        environ: Mapping[str, str],
+        allowed: frozenset[str] = READ_ONLY,
+        probe: bool = True,
+    ) -> None:
         program = shutil.which("git", path=environ.get("PATH", os.defpath))
         if program is None:
             raise CollectError(GIT_MISSING, reason="git")
@@ -125,7 +136,8 @@ class Git:
         self._env = _environment(environ)
         self._cwd = folder
         self._empty: str | None = None
-        self.version = self._version()
+        self._allowed = allowed
+        self.version = self._version() if probe else OLDEST
         if self.version < OLDEST:
             raise CollectError(GIT_OLD, reason="git")
 
@@ -166,23 +178,29 @@ class Git:
         feed: bytes | None = None,
         ok: tuple[int, ...] | None = (0,),
         attr_source: str | None = None,
+        settings: tuple[str, ...] = (),
+        env: Mapping[str, str] | None = None,
     ) -> tuple[int, bytes]:
         """Run `git <sub> <args>` and return its exit code and standard output. Any exit code
-        outside `ok` (None: any at all) refuses the run with reason `git`."""
+        outside `ok` (None: any at all) refuses the run with reason `git`. `settings` are more
+        `-c name=value` pairs, given before the subcommand; `env` sets variables for this one
+        call."""
         # Imported here: on POSIX it loads `select` and `selectors`, which importing the
         # package must not.
         import subprocess
 
-        if sub not in READ_ONLY:
-            raise AssertionError("not a read-only git subcommand")
+        if sub not in self._allowed:
+            raise AssertionError("not a git subcommand this caller may run")
         head: list[Arg] = [self._program, "--no-pager", *_PINNED]
+        for setting in settings:
+            head += ["-c", setting]
         if attr_source is not None and self.version >= ATTR_SOURCE:
             head.append(f"--attr-source={attr_source}")
         try:
             done = subprocess.run(
                 [*head, sub, *args],
                 cwd=self._cwd,
-                env=self._env,
+                env=self._env if env is None else {**self._env, **env},
                 input=feed if feed is not None else b"",
                 stdout=subprocess.PIPE,
                 stderr=subprocess.DEVNULL,
