@@ -61,6 +61,69 @@ INIT_DESCRIPTION = (
     "existing settings file is never changed."
 )
 
+SESSIONS_DESCRIPTION = (
+    "Read Claude Code's session logs on this machine and write one line per session "
+    "(poisson-repairs.sessions/1): the tokens of each model, when the session ran, how long it "
+    "was active and how long it waited, its pull request links and its cost record. No prompt, "
+    "message, tool input or result, title, working folder or git branch is read. The file is "
+    "never written inside a git checkout."
+)
+
+RECORDS_DESCRIPTION = (
+    "Read the front matter of the session records (.md files) in a folder and its subfolders "
+    "and write one line per record (poisson-repairs.records/1). Each field is its value, null "
+    "when absent or blank, or unreadable when it is not in its form. Prints counts, never a "
+    "value. The file is never written inside a git checkout."
+)
+
+BY_MODEL_DESCRIPTION = (
+    "Join a landings document with the sessions file and the records file and print the defect "
+    "rate of each task type and model, with its interval, and each pair of models within one "
+    "task type with one of four words (lower, higher, no significant difference, too small to "
+    "tell). Observational. With --out, write the document (poisson-repairs.by-model/1) in "
+    "place of the table; it is never written inside a git checkout."
+)
+
+COST_DESCRIPTION = (
+    "Join a landings document with the sessions file and the records file and print what each "
+    "shipped release cost in sessions, at list prices: a session's cost record where its log "
+    "has one, else its tokens priced by the [prices] table of the settings file. With --out, "
+    "write the document (poisson-repairs.cost/1) in place of the lines; it is never written "
+    "inside a git checkout."
+)
+
+
+def _window(text: str) -> int:
+    try:
+        days = int(text)
+    except ValueError:
+        days = 0
+    if days < 1:
+        raise argparse.ArgumentTypeError("not a whole number of days of 1 or more")
+    return days
+
+
+def _local(command: argparse.ArgumentParser) -> None:
+    """The three files the two local reports read."""
+    command.add_argument(
+        "--landings",
+        required=True,
+        metavar="<file>",
+        help="a landings document, as `collect` writes one",
+    )
+    command.add_argument(
+        "--sessions",
+        default=None,
+        metavar="<file>",
+        help="the sessions file (default: ~/.poisson/repairs/sessions.jsonl)",
+    )
+    command.add_argument(
+        "--records",
+        default=None,
+        metavar="<file>",
+        help="the records file (default: ~/.poisson/repairs/records.jsonl)",
+    )
+
 
 def _checkout(command: argparse.ArgumentParser) -> None:
     command.add_argument(
@@ -188,6 +251,86 @@ def _parser() -> argparse.ArgumentParser:
         metavar="<name>",
         help="the branch to measure (default: the branch checked out)",
     )
+
+    sessions = commands.add_parser(
+        "sessions", help="read this machine's session logs", description=SESSIONS_DESCRIPTION
+    )
+    sessions_collect = sessions.add_subparsers(
+        dest="action", metavar="collect", required=True
+    ).add_parser("collect", help="write one line per session", description=SESSIONS_DESCRIPTION)
+    sessions_collect.add_argument(
+        "--from",
+        dest="source",
+        default=None,
+        metavar="<folder>",
+        help="the logs folder (default: ~/.claude/projects)",
+    )
+    sessions_collect.add_argument(
+        "--out",
+        default=None,
+        metavar="<file>",
+        help="where the lines are written, outside any git checkout "
+        "(default: ~/.poisson/repairs/sessions.jsonl)",
+    )
+
+    records = commands.add_parser(
+        "records", help="read a folder of session records", description=RECORDS_DESCRIPTION
+    )
+    records_collect = records.add_subparsers(
+        dest="action", metavar="collect", required=True
+    ).add_parser("collect", help="write one line per record", description=RECORDS_DESCRIPTION)
+    records_collect.add_argument(
+        "--from",
+        dest="source",
+        required=True,
+        metavar="<folder>",
+        help="the folder that holds the session records",
+    )
+    records_collect.add_argument(
+        "--out",
+        default=None,
+        metavar="<file>",
+        help="where the lines are written, outside any git checkout "
+        "(default: ~/.poisson/repairs/records.jsonl)",
+    )
+
+    by_model = commands.add_parser(
+        "by-model",
+        help="print the defect rate by task type and model",
+        description=BY_MODEL_DESCRIPTION,
+    )
+    _local(by_model)
+    by_model.add_argument(
+        "--window-days",
+        type=_window,
+        default=30,
+        metavar="<n>",
+        help="the days a landing is given to be repaired (default: 30)",
+    )
+    by_model.add_argument(
+        "--out",
+        default=None,
+        metavar="<file>",
+        help="write the document here, outside any git checkout, and print nothing",
+    )
+
+    cost = commands.add_parser(
+        "cost", help="print the cost of each shipped release", description=COST_DESCRIPTION
+    )
+    _local(cost)
+    cost.add_argument(
+        "--config",
+        default=None,
+        metavar="<file>",
+        help="the settings file that holds the price table "
+        "(default: .poisson/repairs.toml under the current folder)",
+    )
+    cost.add_argument(
+        "--out",
+        default=None,
+        metavar="<file>",
+        help="write the document here, outside any git checkout, and print nothing",
+    )
     return parser
 
 
@@ -232,6 +375,34 @@ def main(argv: Sequence[str] | None = None) -> int:
                     environ=os.environ,
                 )
             return action.run_init(checkout=args.checkout, branch=args.branch)
+        if args.command == "sessions":
+            from poisson_repairs import sessions
+
+            return sessions.run(source=args.source, out=args.out)
+        if args.command == "records":
+            from poisson_repairs import records
+
+            return records.run(source=args.source, out=args.out)
+        if args.command == "by-model":
+            from poisson_repairs import bymodel
+
+            return bymodel.run(
+                landings=args.landings,
+                sessions=args.sessions,
+                records=args.records,
+                window_days=args.window_days,
+                out=args.out,
+            )
+        if args.command == "cost":
+            from poisson_repairs import cost
+
+            return cost.run(
+                landings=args.landings,
+                sessions=args.sessions,
+                records=args.records,
+                config=args.config,
+                out=args.out,
+            )
         from poisson_repairs.report import _command as commands
 
         if args.command == "report":
