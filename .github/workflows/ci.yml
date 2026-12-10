@@ -7,7 +7,7 @@
 #   installed into a fresh environment outside the checkout on 3.11 and 3.14, where the command
 #   and the import are run from an empty folder.
 #
-# The package depends on poisson-graph alone; the suite needs the dev extra. The tests reach no
+# The package depends on poisson-graph and poisson-prove; the suite needs the dev extra. The tests reach no
 # host: GitHub is a stand-in on a loopback port. No step reads a secret, and the token is
 # read-only. A pull request's run is cancelled when a newer one starts for it. Every action is
 # pinned to a full commit SHA, with its release beside it.

@@ -27,6 +27,58 @@ COLLECT_DESCRIPTION = (
 )
 
 
+REPORT_DESCRIPTION = (
+    "Read a branch as collect does and print its repairs report: the defect rate of each kind "
+    "of repair evidence with its interval, escapes, the share repaired by day, and each declared "
+    "process change against the period before it. With --json, print the result document "
+    "(poisson-repairs.result/1) on one line in place of the report. The window and the declared "
+    "changes are read from .poisson/repairs.toml as committed at the branch's head."
+)
+
+CANDIDATES_DESCRIPTION = (
+    "Print pairs worth a look, one poisson-repairs.candidate/1 line each: a landing with no "
+    "repair link that rewrote lines of an earlier landing. Nothing printed here is counted."
+)
+
+CONFIRM_DESCRIPTION = (
+    "Record that the landing <from> repaired the earlier landing <to>, by appending one line to "
+    ".poisson/repairs/confirmed.jsonl in the working tree. Reads git only and commits nothing: "
+    "the pair is counted once the file is committed on the measured branch."
+)
+
+
+def _checkout(command: argparse.ArgumentParser) -> None:
+    command.add_argument(
+        "--checkout",
+        default=".",
+        metavar="<dir>",
+        help="a folder inside the repository (default: the current folder)",
+    )
+
+
+def _measured(command: argparse.ArgumentParser) -> None:
+    """The options that say which repo and branch are measured and whether GitHub is read."""
+    command.add_argument(
+        "--repo",
+        default=None,
+        metavar="<owner/name>",
+        help="the measured repo (default: taken from the origin remote's address)",
+    )
+    command.add_argument(
+        "--branch",
+        default=None,
+        metavar="<name>",
+        help="the branch measured (default: the branch checked out)",
+    )
+    command.add_argument("--offline", action="store_true", help="read git only, not GitHub")
+    command.add_argument(
+        "--token-env",
+        default="GITHUB_TOKEN",
+        metavar="<NAME>",
+        help="the environment variable that holds the GitHub token (default: GITHUB_TOKEN)",
+    )
+
+
 def _parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog=PROG, description=DESCRIPTION)
     parser.add_argument("--version", action="version", version=f"{PROG} {__version__}")
@@ -38,30 +90,48 @@ def _parser() -> argparse.ArgumentParser:
     collect.add_argument(
         "--out", required=True, metavar="<file>", help="where the landings document is written"
     )
-    collect.add_argument(
-        "--checkout",
-        default=".",
-        metavar="<dir>",
-        help="a folder inside the repository (default: the current folder)",
+    _checkout(collect)
+    _measured(collect)
+
+    report = commands.add_parser(
+        "report", help="print a branch's repairs report", description=REPORT_DESCRIPTION
     )
-    collect.add_argument(
-        "--repo",
+    _checkout(report)
+    _measured(report)
+    report.add_argument(
+        "--results",
         default=None,
-        metavar="<owner/name>",
-        help="the measured repo (default: taken from the origin remote's address)",
+        metavar="<file>",
+        help="a results file to read earlier lines from; it is only read",
     )
-    collect.add_argument(
+    report.add_argument(
+        "--inferred",
+        action="store_true",
+        help="also link a fix to the earlier landing whose lines it rewrote",
+    )
+    report.add_argument(
+        "--json",
+        action="store_true",
+        help="print the result document (poisson-repairs.result/1) in place of the report",
+    )
+
+    candidates = commands.add_parser(
+        "candidates", help="print pairs worth a look", description=CANDIDATES_DESCRIPTION
+    )
+    _checkout(candidates)
+    _measured(candidates)
+
+    confirm = commands.add_parser(
+        "confirm", help="record that one landing repaired another", description=CONFIRM_DESCRIPTION
+    )
+    confirm.add_argument("repairing", metavar="<from>", help="the repairing landing's full id")
+    confirm.add_argument("repaired", metavar="<to>", help="the repaired landing's full id")
+    _checkout(confirm)
+    confirm.add_argument(
         "--branch",
         default=None,
         metavar="<name>",
         help="the branch measured (default: the branch checked out)",
-    )
-    collect.add_argument("--offline", action="store_true", help="read git only, not GitHub")
-    collect.add_argument(
-        "--token-env",
-        default="GITHUB_TOKEN",
-        metavar="<NAME>",
-        help="the environment variable that holds the GitHub token (default: GITHUB_TOKEN)",
     )
     return parser
 
@@ -82,16 +152,46 @@ def main(argv: Sequence[str] | None = None) -> int:
         if args.command is None:
             parser.print_usage(sys.stderr)
             return 2
-        from poisson_repairs.collect._command import run
+        if args.command == "collect":
+            from poisson_repairs.collect._command import run
 
-        return run(
-            out=args.out,
+            return run(
+                out=args.out,
+                checkout=args.checkout,
+                repo=args.repo,
+                branch=args.branch,
+                offline=args.offline,
+                token_env=args.token_env,
+                environ=os.environ,
+            )
+        from poisson_repairs.report import _command as commands
+
+        if args.command == "report":
+            return commands.run_report(
+                checkout=args.checkout,
+                repo=args.repo,
+                branch=args.branch,
+                offline=args.offline,
+                token_env=args.token_env,
+                results=args.results,
+                inferred=args.inferred,
+                as_json=args.json,
+                environ=os.environ,
+            )
+        if args.command == "candidates":
+            return commands.run_candidates(
+                checkout=args.checkout,
+                repo=args.repo,
+                branch=args.branch,
+                offline=args.offline,
+                token_env=args.token_env,
+                environ=os.environ,
+            )
+        return commands.run_confirm(
             checkout=args.checkout,
-            repo=args.repo,
             branch=args.branch,
-            offline=args.offline,
-            token_env=args.token_env,
-            environ=os.environ,
+            repairing=args.repairing,
+            repaired=args.repaired,
         )
     except KeyboardInterrupt:
         _say("interrupted.")

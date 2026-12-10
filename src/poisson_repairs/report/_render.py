@@ -1,0 +1,288 @@
+"""`render`: the plain report, from a `Report`'s own document and links."""
+
+from __future__ import annotations
+
+import json
+from typing import Any
+
+from poisson_graph.defects import CLASSES
+
+from ._records import TOO_SMALL, Report
+
+# --- the fixed sentences ------------------------------------------------------------------------
+#
+# `{W}` is the window in days.
+
+NO_RATE = "No change is {W} days old yet, so there is no rate."
+NOT_READ = "Labeled repairs were not read: this run did not read GitHub."
+NO_LABELED_NUMBER = (
+    "No labeled number is given. A rate of zero would be wrong: with no pull request read, no "
+    "Repairs line was seen."
+)
+NOT_COMPARED = "Not yet compared with labeled repairs."
+RULE_LIMITS = (
+    "The same-lines rule cannot see a repair that only adds lines, a repair in a file its "
+    "target did not touch, or a repair whose title has no fix word."
+)
+NO_MATURED_SIDE = "Too small to tell: one of the two periods has no change {W} days old yet."
+NOT_CATCHABLE = (
+    "Too small to tell: with these counts even a fall to zero would not have been caught."
+)
+NO_CURVE_INTERVAL = "No interval is given for this curve."
+NO_RESULTS_FILE = (
+    "No results file was read, so this report cannot say when the change was first declared."
+)
+HINDSIGHT = "This change was declared after it took effect."
+NOT_INDEPENDENT = (
+    "Changes are not independent trials (one session can produce several), so each interval "
+    "is the binomial's and may be too narrow."
+)
+TOO_YOUNG = "A change younger than {W} days is not in any rate."
+NEEDS_THE_LINE = "A labeled rate depends on people writing the Repairs line."
+
+#: The days the curve is printed at, with the window.
+CURVE_DAYS = (7, 14)
+
+_FAMILY_NAMES = {
+    "labeled": "Labeled",
+    "revert": "Revert",
+    "confirmed": "Confirmed",
+    "inferred": "Inferred",
+}
+
+Document = dict[str, Any]
+
+
+def share(x: float) -> str:
+    """A share as a percentage with one decimal place."""
+    return format(100 * x, ".1f") + "%"
+
+
+def points(x: float) -> str:
+    """A difference of two shares in points, one decimal place."""
+    return format(100 * x, ".1f")
+
+
+def rate_line(rate: Document) -> str:
+    return (
+        f"{share(rate['share'])} ({rate['k']} of {rate['n']}), "
+        f"{format(100 * rate['level'], 'g')}% interval {share(rate['lo'])} to {share(rate['hi'])}"
+    )
+
+
+def render(report: Report) -> str:
+    """The plain report as one text ending in a newline."""
+    if not isinstance(report, Report):
+        raise TypeError("report is not a Report")
+    return _Page(report).text()
+
+
+class _Page:
+    def __init__(self, report: Report) -> None:
+        self.report = report
+        self.doc: Document = json.loads(report.line)
+        self.window: int = self.doc["window_days"]
+        self.read: bool = self.doc["github"] == "read"
+        landings = report.inputs.collected.document.landings
+        self.pulls = {landing.id: landing.pr for landing in landings}
+
+    # --- small parts -----------------------------------------------------------------------------
+
+    def say(self, sentence: str) -> str:
+        return sentence.replace("{W}", str(self.window))
+
+    def rate(self, rate: Document | None) -> str:
+        return rate_line(rate) if rate is not None else self.say(NO_RATE)
+
+    def landing(self, ident: str) -> str:
+        pull = self.pulls.get(ident)
+        return ident if pull is None else f"{ident} (#{pull})"
+
+    # --- the blocks ------------------------------------------------------------------------------
+
+    def text(self) -> str:
+        blocks = [
+            self.first(),
+            self.family("Labeled repairs", "labeled"),
+            self.family("Reverts", "revert"),
+            self.family("Confirmed links", "confirmed"),
+            self.inferred(),
+            self.escapes(),
+            self.curve(),
+            self.periods(),
+            self.groups("By class", {cls: self.doc["by_class"][cls] for cls in CLASSES}),
+            self.by_node(),
+            self.suggested(),
+            self.limits(),
+        ]
+        return "\n\n".join("\n".join(block) for block in blocks if block) + "\n"
+
+    def first(self) -> list[str]:
+        doc = self.doc
+        lines = [
+            "Repairs report",
+            f"Repo: {doc['repo']}",
+            f"Branch: {doc['branch']}",
+            f"Head: {doc['head']}",
+            f"As of: {doc['as_of']}",
+            f"Window: {self.window} days",
+            f"Landings: {doc['landings']['all']}",
+            f"Matured landings: {doc['landings']['matured']}",
+        ]
+        if doc["landings"]["with_pr"] is not None:
+            lines.append(f"Landings tied to a pull request: {doc['landings']['with_pr']}")
+        return lines
+
+    def family(self, heading: str, name: str) -> list[str]:
+        value = self.doc[name]
+        if value is None:
+            return [heading, NOT_READ, NO_LABELED_NUMBER]
+        rate = value["rate"]
+        lines = [heading]
+        lines.append("Defect rate: " + rate_line(rate) if rate is not None else self.say(NO_RATE))
+        landings = self.doc["landings"]["all"]
+        repair_share = (
+            f"Repair share: {share(value['repairing'] / landings)} "
+            f"({value['repairing']} of {landings})"
+        )
+        if name == "labeled":
+            repair_share += f"; naming an issue: {value['issue_repairs']}"
+        lines.append(repair_share)
+
+        links = [link for link in self.report.linked.links if link.basis == name]
+        unresolved = [line for line in self.report.linked.unresolved if line.basis == name]
+        lines.append(f"Links: {len(links)}")
+        reasons = ", ".join(
+            f"{reason} {count}" for reason, count in value["unresolved"].items() if count
+        )
+        lines.append(f"Unresolved lines: {len(unresolved)}" + (f" ({reasons})" if reasons else ""))
+        if name == "labeled":
+            lines.append(f"Near misses: {value['near_misses']}")
+        for link in links:
+            lines.append(
+                f"{self.landing(link.repairing)} repaired {self.landing(link.repaired)} "
+                f"after {format(link.days, '.1f')} days"
+            )
+        for line in unresolved:
+            target = line.target
+            if line.reason == "other_repo":
+                # Another repo's owner and name stay in the landings document.
+                target = "another repo, #" + target.rpartition("#")[2]
+            lines.append(f"{self.landing(line.repairing)} names {target}: {line.reason}")
+        return lines
+
+    def inferred(self) -> list[str]:
+        value = self.doc["inferred"]
+        if not value["on"]:
+            return []
+        lines = ["Inferred from code alone", NOT_COMPARED, RULE_LIMITS]
+        if value["interval"] is None:
+            lines.append(self.say(NO_RATE))
+            return lines
+        interval = value["interval"]
+        lines.append("Low, reverts alone: " + rate_line(value["low"]))
+        lines.append("High, reverts or same-lines repairs: " + rate_line(value["high"]))
+        lines.append(
+            f"Range: {share(interval['lo'])} to {share(interval['hi'])}, the range between a "
+            "strict rule and a loose one, each with its sampling interval"
+        )
+        return lines
+
+    def escapes(self) -> list[str]:
+        lines = ["Escapes"]
+        for name, label in _FAMILY_NAMES.items():
+            value = self.doc["escapes"][name]
+            if value is None:
+                continue
+            line = f"{label} escapes: {value['links']}"
+            for release in value["releases"]:
+                if release["held"] or release["shipped"]:
+                    line += (
+                        f"; {release['tag']} held {release['held']}, shipped {release['shipped']}"
+                    )
+            lines.append(line)
+        return lines
+
+    def curve(self) -> list[str]:
+        lines = ["Share repaired by day"]
+        curve = self.doc["curve"]
+        if curve is None:
+            return [*lines, NOT_READ]
+        last = curve["days"][-1]
+        days = [day for day in dict.fromkeys((*CURVE_DAYS, self.window)) if day <= last]
+        for day in days or [last]:
+            lines.append(f"By day {day}: {share(curve['repaired_share'][day])}")
+        return [*lines, NO_CURVE_INTERVAL]
+
+    def periods(self) -> list[str]:
+        if not self.report.inputs.settings.process_changes:
+            return []
+        lines = ["Periods"]
+        if not self.read:
+            return [*lines, NOT_READ]
+        for period in self.doc["periods"]:
+            if period["from"] is None:
+                bounds = f"before {period['to']}"
+            elif period["to"] is None:
+                bounds = f"from {period['from']}"
+            else:
+                bounds = f"from {period['from']} to {period['to']}"
+            lines.append(f"{period['name']}, {bounds}: {self.rate(period['rate'])}")
+        unknown = False
+        for item in self.doc["comparisons"]:
+            lines.append(f"{item['before']} against {item['after']}: {item['word']}")
+            if item["p"] is not None:
+                lines.append(
+                    f"p {format(item['p'], '.3g')}; after Holm's correction "
+                    f"{format(item['p_holm'], '.3g')}"
+                )
+                difference = item["difference"]
+                lines.append(
+                    f"Change in the rate: {points(difference['lo'])} to "
+                    f"{points(difference['hi'])} points "
+                    f"({format(100 * difference['level'], 'g')}% interval)"
+                )
+            if item["smallest_fall"] is not None:
+                lines.append(
+                    "Smallest fall this comparison could have caught: "
+                    f"{points(item['smallest_fall'])} points"
+                )
+            if item["word"] == TOO_SMALL:
+                lines.append(self.say(NO_MATURED_SIDE) if item["p"] is None else NOT_CATCHABLE)
+            if item["hindsight"] is True:
+                lines.append(HINDSIGHT)
+            unknown = unknown or item["hindsight"] is None
+        if unknown:
+            lines.append(NO_RESULTS_FILE)
+        return lines
+
+    def groups(self, heading: str, groups: Document) -> list[str]:
+        lines = [heading]
+        for group, rates in groups.items():
+            if self.read:
+                lines.append(f"{group}, labeled: {self.rate(rates['labeled'])}")
+            lines.append(f"{group}, reverts: {self.rate(rates['revert'])}")
+        return lines
+
+    def by_node(self) -> list[str]:
+        groups = self.doc["by_node"]
+        if groups is None:
+            return []
+        ordered = {name: rates for name, rates in groups.items() if name != "(none)"}
+        if "(none)" in groups:
+            ordered["(none)"] = groups["(none)"]
+        return self.groups("By part of the system", ordered)
+
+    def suggested(self) -> list[str]:
+        if not self.report.suggested:
+            return []
+        return [
+            "Suggested, not counted",
+            *(
+                f"{self.landing(repairing)} may repair {self.landing(repaired)}"
+                for repairing, repaired in self.report.suggested
+            ),
+        ]
+
+    def limits(self) -> list[str]:
+        return ["Limits", NOT_INDEPENDENT, self.say(TOO_YOUNG), NEEDS_THE_LINE]
