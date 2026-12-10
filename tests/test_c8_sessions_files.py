@@ -254,10 +254,18 @@ class Reversed:
 
 
 def backwards(patch: pytest.MonkeyPatch) -> None:
-    """Make every listing of a folder come back in the reverse of the order it has."""
+    """Make every listing of a folder come back in the reverse of the order it has.
+
+    Python 3.13's `glob` keeps `os.scandir` on a class of its own, bound when the module is
+    imported, and `Path.glob` and `Path.rglob` list a folder through that copy: it is turned too."""
     listdir, scandir = os.listdir, os.scandir
+    turned = lambda *args, **more: Reversed(scandir(*args, **more))  # noqa: E731
     patch.setattr(os, "listdir", lambda *args, **more: listdir(*args, **more)[::-1])
-    patch.setattr(os, "scandir", lambda *args, **more: Reversed(scandir(*args, **more)))
+    patch.setattr(os, "scandir", turned)
+    for held in vars(glob).values():
+        kept = vars(held).get("scandir") if isinstance(held, type) else None
+        if isinstance(kept, staticmethod) and kept.__func__ is scandir:
+            patch.setattr(held, "scandir", staticmethod(turned))
 
 
 def test_c8_68_the_reversal_reaches_every_way_of_listing_a_folder(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
