@@ -2,11 +2,12 @@
 
 Which changes to a repository later needed a repair, read from its own history.
 
-This repository is private and has had no release yet. It holds three parts: the collectors,
+This repository is private and has had no release yet. It holds four parts: the collectors,
 which read one branch of a git repository, and its pull requests on GitHub, into a landings
 document that Poisson Graph's engine reads; the report, which turns that document into defect
-rates with their intervals; and the results file with its GitHub Action, which keep one line of
-those numbers for every head of the branch, in the repository itself.
+rates with their intervals; the results file with its GitHub Action, which keep one line of
+those numbers for every head of the branch, in the repository itself; and the local view, which
+ties landings to the coding sessions that wrote them and never leaves the machine it runs on.
 
 | command | what it does |
 |---|---|
@@ -16,6 +17,10 @@ those numbers for every head of the branch, in the repository itself.
 | `confirm` | records that one landing repaired another |
 | `append` | adds this head's line to the results file |
 | `init` | writes the workflow that runs the Action, and a settings template |
+| `sessions collect` | writes one line per Claude Code session on this machine, outside any repository |
+| `records collect` | writes one line per session record in a folder, outside any repository |
+| `by-model` | prints the defect rate by task type and model |
+| `cost` | prints what each shipped release cost in sessions, at list prices |
 
 - Python 3.11 to 3.14, and git 2.24 or newer on the path. Tested on macOS and Linux. MIT
   licensed.
@@ -28,8 +33,8 @@ those numbers for every head of the branch, in the repository itself.
   write; `append --to branch:` writes only to a branch of `origin`, through `git push`.
 - It opens a connection only to read GitHub's API, with GET only, and only without `--offline`.
   `append --to branch:` also runs `git ls-remote`, `git fetch` and `git push` against the
-  repository's own `origin`. `confirm` and `init` never read GitHub. It calls no model and sends
-  nothing anywhere else.
+  repository's own `origin`. `confirm` and `init` never read GitHub. The four local commands
+  open no connection and run no program. It calls no model and sends nothing anywhere else.
 
 ## Install
 
@@ -515,6 +520,246 @@ pull request, an issue or a comment, and never writes a file outside the results
 Without Actions, the same runs locally: `poisson-repairs append --to file:<path>` with a token
 in `GITHUB_TOKEN`, or `report`.
 
+## The local view: `sessions collect`, `records collect`, `by-model` and `cost`
+
+Four commands tie a branch's landings to the coding sessions that wrote them: which model, how
+many tokens, how long. Everything they read and write stays on the machine they run on. Each
+writes one file, named by `--out`, and refuses to write it inside a git checkout. None of them
+opens a connection or runs a program, `git` included.
+
+| command | reads | writes |
+|---|---|---|
+| `sessions collect [--from <folder>] [--out <file>]` | Claude Code's session logs under `--from` (default `~/.claude/projects/`) | one `poisson-repairs.sessions/1` line per session (default `~/.poisson/repairs/sessions.jsonl`) |
+| `records collect --from <folder> [--out <file>]` | the front matter of the `.md` files in `--from` and its subfolders | one `poisson-repairs.records/1` line per session record (default `~/.poisson/repairs/records.jsonl`) |
+| `by-model --landings <file> [--sessions <file>] [--records <file>] [--window-days <n>] [--out <file>]` | a landings document, the sessions file and the records file | prints a table; with `--out`, writes a `poisson-repairs.by-model/1` document and prints nothing |
+| `cost --landings <file> [--sessions <file>] [--records <file>] [--config <file>] [--out <file>]` | the same three files, and the price table of `--config` (default `.poisson/repairs.toml` under the current folder) | prints one line per release; with `--out`, writes a `poisson-repairs.cost/1` document and prints nothing |
+
+A typical run, with the outputs outside every repository:
+
+    poisson-repairs collect --out ../landings.json
+    poisson-repairs sessions collect
+    poisson-repairs records collect --from <folder of session records>
+    poisson-repairs by-model --landings ../landings.json
+    poisson-repairs cost --landings ../landings.json
+
+### What stays out of repositories
+
+The sessions file, the records file, the by-model document and the cost document hold models,
+token counts and session times. Before anything is created, the output path is resolved (its
+nearest existing folder through `os.path.realpath`, so a symlink is followed) and refused when
+that folder or any folder above it is a checkout, a linked worktree or a bare repository, or
+when any part of the path is named `.git`. A refusal is one sentence, exit code 1, and leaves no
+file and no new folder. A home folder that is itself a checkout refuses the default paths: pass
+`--out` a path outside it.
+
+A table printed to the terminal is not a file. Redirecting it into a checkout is your own act.
+
+Each output is written to a temporary file in the same folder and renamed over the target, so
+a failed run leaves the earlier file. The files are readable by their owner only. No JSON these
+commands write holds a `NaN` or an infinity.
+
+No message of these commands holds a path under the logs folder, a project folder's name, any
+part of a log line or the value of a record's field. A bad log line is counted, not shown. A
+failure nobody planned for prints the exception's type and nothing of its text.
+
+The model never appears in a commit, a pull request, the results file or anything the Action
+writes. `report` and `append` never read the sessions file or the records file.
+
+### `sessions collect`
+
+A session file is `<folder>/<project folder>/<session id>.jsonl`, where the session id is a
+UUID in lower case. A subagent file is `<folder>/<project folder>/<session id>/subagents/<any
+name>.jsonl` and belongs to the session its folder names. No other file is opened. A project
+folder's name holds a working folder; it is never written or printed.
+
+Of every log record the collector reads `type`, and then only the keys listed for that type,
+each asked for by name:
+
+| type | keys read |
+|---|---|
+| `user` | `timestamp`, `uuid`, `isMeta`, and the `type` of each content block |
+| `assistant` | `timestamp`, `uuid`, `effort`, the message's `id`, `model` and four token counts, and the `type` of each content block |
+| `pr-link` | `prRepository`, `prNumber` |
+| `cost-state` | `totalCostUSD`, `hasUnknownModelCost`, and each model's `outputTokens` |
+
+A record of any other type adds one to `skipped_records` and nothing else of it is read. So the
+collector reads no prompt, message, thinking text, tool input, tool result, title, attachment,
+file snapshot, working folder, git branch, account id or pull request address. The mapping is
+`poisson_repairs.sessions.READ_KEYS`.
+
+One line per session, sorted by `session`:
+
+| key | value |
+|---|---|
+| `schema` | `"poisson-repairs.sessions/1"` |
+| `session` | the session id |
+| `first`, `last` | the earliest and latest time among the session file's `user` and `assistant` records, in UTC with milliseconds; null with none |
+| `active_s` | whole seconds: the sum of the gaps of at most 300 seconds between those records, taken in order of time |
+| `waits` | `{"count", "total_s"}` over longer gaps that end in a person's own message |
+| `other_gaps` | `{"count", "total_s"}` over longer gaps that end in anything else (a long tool run, a model's reply) |
+| `models` | `{model: {"messages", "input", "output", "cache_read", "cache_write"}}`, the session file and its subagent files together |
+| `subagent_models` | the same, the subagent files' part alone |
+| `main_model` | the model with the most output tokens in the session file; null with no counted message |
+| `effort` | the distinct effort levels of the session file's `assistant` records, sorted |
+| `tool_calls` | content blocks of type `tool_use` on counted `assistant` records |
+| `subagents` | the number of subagent files |
+| `cost_usd`, `cost_covers` | the total of the session file's last cost record, and `"all"` or `"part"`; both null without one |
+| `pulls` | `[{"repo", "number"}]`, each pull request link once |
+| `skipped_records`, `bad_lines` | records passed over, and lines that are not one JSON object |
+
+- A message is written as several records, one per content block. It is counted once, by its
+  id, with the largest of each token count among them. A count that is not a whole number of 0
+  or more is 0.
+- An `assistant` record whose model is not a model id (`[a-z0-9][a-z0-9._-]*`) is passed over
+  and counted in `skipped_records`.
+- A session resumed into a new file carries copies of the older file's records. Session files
+  are taken in order of their earliest time, then session id, and a record whose `uuid` an
+  earlier file held is passed over, so one record is counted in one session.
+- `cost_covers` is `"part"` when the cost record says a model's cost is unknown, or does not
+  list a model the log counted, or lists fewer output tokens for one than the log counted.
+- The logs hold a pull request link whether the session opened the pull request or only looked
+  at it. Nothing read here can tell the two apart, so `pulls` lists both.
+- A folder that does not exist: one sentence, exit code 1, no file. A folder with no session
+  file: an empty file and "0 sessions".
+
+### `records collect`
+
+A session record is a `.md` file that opens with front matter: the lines between a first line
+`---` and the next line `---`, each `key: value`. Nothing below the front matter is read, and
+a `.md` file without one is passed over and counted. Seventeen fields are read. Each has one of
+three results: its value in the form below, null when it is absent or blank, or the text
+`"unreadable"` when it is there and not in its form. A line's `unreadable` lists its unreadable
+fields.
+
+| field | form | written as |
+|---|---|---|
+| `session` | any text | the text |
+| `kind` | `spec`, `tests`, `build`, `release`, `fix`, `review`, `docs` or `run` | the word |
+| `repo` | `name` or `owner/name`; `vault only` and `none` are null | the text |
+| `model` | a model id, alone | the id |
+| `effort` | one word of lower-case letters | the word |
+| `claude_session` | text that holds exactly one session id | the id alone; anything after it is dropped |
+| `started`, `ended` | `YYYY-MM-DD HH:MM` | that text, with no zone added |
+| `wait_minutes` | a whole number, alone | the number |
+| `pr`, `repairs` | `none`, or refs separated by commas | a list of `{"repo", "number"}`; `none` is `[]` |
+| `build_of` | refs separated by commas | a list of `{"repo", "number"}` |
+| `merged` | 7 to 40 hex characters | lower case |
+| `caught` | starts with a whole number | the number |
+| `release` | a version, with or without a leading `v` | without the `v` |
+| `prompt`, `spec` | any text; `none` is null | the text; an absolute path is cut to its last part |
+
+A ref is `#N` (the record's own `repo`), `name#N`, `owner/name#N` or a pull request's GitHub
+address. No other field is read, and `account` and `branch`, which can name a person, never
+are. No file a `prompt` or `spec` value names is opened.
+
+`session`, `prompt` and `spec` are your own words. They are kept in the records file only, so
+that a pull request ties to its session, its prompt and its spec on your machine. No command
+prints them and no other file holds them. The command prints the number of records and, per
+field, how many are unreadable; never a value and never a file's name.
+
+### `by-model`
+
+The join gives each landing a task type and a model:
+
+- A ref names a landing when its number is the landing's pull request and its repo is the
+  landings document's: the same `owner/name` without regard to case, or a bare name equal to
+  its name part.
+- The sessions of a landing are the records whose `pr` or `build_of` names it and the log
+  sessions whose `pulls` name it. A record and a log are one session when the record's
+  `claude_session` is the log's `session`. A record with no readable `claude_session` is a
+  session of its own.
+- The build session is the one session whose record names the landing in `build_of`. Without
+  such a record, it is the landing's one session when exactly one joins.
+- The model is the build session's `main_model` from its log, else its record's `model`. The
+  task type is its record's `kind`, or `unknown` without a record or a readable `kind`.
+- A landing with no build session or no model is unattributed, with the first reason that
+  fits: `no_pull_request`, `no_session`, `several_build_of`, `several_sessions`, `no_model`.
+- A repair is charged to the repaired landing's build session, never to the session that made
+  the repair.
+
+The counts are those of Poisson Graph's engine: labeled repairs only, within `--window-days`
+(default 30), counted to the latest landing time. The table has one row per task type and
+model: its landings, those old enough to count, those repaired within the window, the rate with
+its Wilson interval, and how many of its landings were tied by a session record (`by_record`)
+or by a log alone (`by_log`). A row whose landings are all younger than the window prints "no
+matured landing". The unattributed landings have one row of their own, with the count per
+reason and no rate.
+
+Every table opens with: "Observational. Sessions were not assigned to models at random, so a
+difference between models may come from the work each was given." When a row has a `by_log`
+landing a second sentence follows: a session that only looked at a pull request would be
+counted as its author.
+
+**Two models** are compared only within one task type, and only when each has a landing old
+enough to count. `a` is the model first in text order, `b` the other:
+
+| number | from `poisson_prove.stats` |
+|---|---|
+| `p` | `fisher_test` on the two rows' counts |
+| `p_holm` | `holm` at `DEFAULT_Q`, once over every pair of every task type |
+| `difference` | `interval_rd`: the interval on the rate of `b` minus the rate of `a` |
+| `smallest_difference` | the larger of the two models' `mde_two_proportion` limits, leaving out a model with no repair; null when neither has one |
+
+| word | when |
+|---|---|
+| `lower` | `p_holm` is below `DEFAULT_Q` and `b`'s rate is below `a`'s |
+| `higher` | `p_holm` is below `DEFAULT_Q` and `b`'s rate is above `a`'s |
+| `too small to tell` | not significant, and even the higher rate falling to zero would not have been caught |
+| `no significant difference` | otherwise, printed with the smallest difference the pair could have caught |
+
+The first row that fits wins, so a difference that holds after Holm's correction is always
+`lower` or `higher`. `fisher_test` can differ in its last digits when the two models are given
+the other way round; each way round follows its own number.
+
+The table and the document name models, task types and the repo without its owner. They hold no
+session id, no title and no path, and no column for a person. The document holds `schema`,
+`repo`, `branch`, `head`, `as_of`, `window_days`, `versions`, `rows`, `unattributed` and
+`comparisons`, each always written; `head` and `as_of` are null when the landings document has
+no landing.
+
+### `cost`
+
+A release has the landings after the release before it, up to and including its own. Releases
+are taken in the order of their landings, then their times, then their tags; a second tag on
+one landing has no landing of its own. Landings after the last release are in no release, and
+the output says how many.
+
+A release's sessions are every session of its landings, as `by-model` joins them, and every
+session whose record's `release` names its tag, with or without a leading `v`. Each session is
+counted once, in one release: the one its record names, else the latest among those its
+landings are in. A session is never divided between releases; each line says how many of its
+sessions also had a landing in another release.
+
+| the session | its cost | counted as |
+|---|---|---|
+| a cost record that covers every token counted | the record's total | `by_cost_record` |
+| a cost record that covers part | the record's total, a floor | `by_cost_record` and `partly_priced` |
+| no cost record, every model in the price table | tokens times price, summed | `by_price_table` |
+| no cost record, some models in the table | the sum over those models, a floor | `by_price_table` and `partly_priced` |
+| no cost record and no model in the table, or a record with no log | nothing | `unpriced` |
+
+The price table is in `.poisson/repairs.toml`, in dollars per million tokens:
+
+```toml
+[prices."<model id>"]
+input = 15.0
+output = 75.0
+cache_read = 1.5
+cache_write = 18.75
+```
+
+Each model's table has exactly these four keys, each a finite number of 0 or more. Any other
+table is refused, naming the model and the key. A settings file that is not there, or holds no
+`[prices]`, means no price table.
+
+Each release prints one figure, to the cent, followed by "at list prices", then its counts of
+sessions. With a partly priced or an unpriced session the figure reads "at least $x at list
+prices". A release with no session prints "no session joined", and a document with no release
+"no release tag found". No token count, model or session id is printed or written.
+
+Under a subscription the figure is what the tokens would have cost at list prices, not what was
+paid. A session that only looked at a pull request is counted with it.
+
 ## From Python
 
 ```python
@@ -554,6 +799,15 @@ init(".", branch="main")                   # Inited(workflow_written=..., config
 `append` refuses with `AppendError`, whose `reason` is one of `APPEND_REASONS`; a refusal of
 `collect` or of the report passes through unchanged. With `github=None` it is refused
 (`not_read`).
+
+```python
+from poisson_repairs.sessions import READ_KEYS, summarize
+
+line = summarize(records, session="<session id>", subagents=[])  # one sessions/1 line, a dict
+```
+
+`summarize` takes the parsed records of one session file, in file order, and one such iterable
+per subagent file. It asks each record only for the keys of `READ_KEYS`.
 
 ## Development
 

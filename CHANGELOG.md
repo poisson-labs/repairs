@@ -54,3 +54,24 @@ All notable changes to Poisson Repairs are written here. The format follows
   `CONFIG_PATH` and `ACTION_COMMIT`.
 - `poisson_repairs/schemas/result-1.schema.json`: a JSON Schema (draft 2020-12) of the result
   document, `poisson-repairs.result/1`, shipped in the package.
+- `poisson-repairs sessions collect`: reads Claude Code's session logs on the machine it runs on
+  and writes one `poisson-repairs.sessions/1` line per session: the tokens of each model, the
+  session's first and last time, its active time and its waits, its pull request links and its
+  cost record. Of a log record it reads only the keys of `poisson_repairs.sessions.READ_KEYS`:
+  no prompt, message, tool input or result, title, working folder or git branch.
+- `poisson-repairs records collect`: reads the front matter of the session records in a folder
+  and writes one `poisson-repairs.records/1` line per record. Each of seventeen fields is its
+  value, null, or `unreadable`. Prints counts, never a value.
+- `poisson-repairs by-model`: joins a landings document with the sessions file and the records
+  file and prints the defect rate of each task type and model with its Wilson interval, and
+  each pair of models within one task type with one of four words (`lower`, `higher`, `no
+  significant difference`, `too small to tell`). A repair is charged to the session that built
+  the repaired landing. `--out` writes the document, `poisson-repairs.by-model/1`.
+- `poisson-repairs cost`: prints what each shipped release cost in sessions, at list prices,
+  from each session's cost record or the `[prices]` table of `.poisson/repairs.toml`. Each
+  session is counted once, in one release. `--out` writes the document,
+  `poisson-repairs.cost/1`.
+- The four local commands refuse an output path inside a git checkout, a linked worktree or a
+  bare repository, write each output whole, open no connection and run no program. Their
+  messages hold no path, no part of a log line and no value of a record's field.
+- `poisson_repairs.sessions`: `READ_KEYS` and `summarize(records, *, session, subagents)`.
