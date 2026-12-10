@@ -294,10 +294,10 @@ class _Run:
         found = batch_check(self.git, [tip.encode("ascii")])
         if found[0] is None or found[0][1] != "commit":
             raise AppendError(REMOTE_UNREAD, reason="remote")
-        (kind, tree), = cat_file(self.git, [f"{tip}^{{tree}}".encode("ascii")])
+        ((kind, tree),) = cat_file(self.git, [f"{tip}^{{tree}}".encode("ascii")])
         if kind != "tree" or not _only_the_file(tree):
             raise AppendError(TARGET, reason="target")
-        (kind, data), = cat_file(self.git, [f"{tip}:{RESULTS_FILE}".encode("ascii")])
+        ((kind, data),) = cat_file(self.git, [f"{tip}:{RESULTS_FILE}".encode("ascii")])
         if kind != "blob":
             raise AppendError(TARGET, reason="target")
         return _Held(data, tip)

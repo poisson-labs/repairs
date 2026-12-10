@@ -127,8 +127,7 @@ BRANCH_RULE = (
 )
 BRANCH_DETACHED = "the checkout is on no branch (a detached head); pass --branch with its name."
 INIT_NO_TREE = (
-    "the checkout folder is not inside a git repository with a working tree; nothing was "
-    "written."
+    "the checkout folder is not inside a git repository with a working tree; nothing was written."
 )
 INIT_OUT = (
     "the workflow or the settings template could not be written into the working tree; nothing "
@@ -148,7 +147,6 @@ WORKFLOW_LEFT = (
     "Left .github/workflows/poisson-repairs.yml as it was: it already holds this workflow."
 )
 CONFIG_WRITTEN = (
-    "Wrote .poisson/repairs.toml: every line is a comment, so the defaults hold until one is "
-    "set."
+    "Wrote .poisson/repairs.toml: every line is a comment, so the defaults hold until one is set."
 )
 CONFIG_LEFT = "Left .poisson/repairs.toml as it was."
