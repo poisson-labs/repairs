@@ -26,8 +26,9 @@ classifiers = [
     "Topic :: Software Development :: Version Control :: Git",
     "Typing :: Typed",
 ]
-# The landings document, its reader and the engine that reads it are Poisson Graph's.
-dependencies = ["poisson-graph>=0.1.2,<0.3"]
+# The landings document, its reader and the engine that reads it are Poisson Graph's. Every
+# interval, p-value and detection limit in a report is Poisson Prove's.
+dependencies = ["poisson-graph>=0.1.2,<0.3", "poisson-prove>=0.6.0"]
 
 [project.urls]
 Homepage = "https://github.com/poisson-labs/repairs"
@@ -38,6 +39,7 @@ Issues = "https://github.com/poisson-labs/repairs/issues"
 [project.optional-dependencies]
 # Floors, not pins: the versions the suite was first collected and run on.
 dev = [
+    "hypothesis>=6.170.36",
     "pytest>=9.2.0",
     "mypy>=2.4.1",
     "ruff>=0.17.4",
