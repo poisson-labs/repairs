@@ -6,7 +6,8 @@ that into defect rates with Poisson Prove's intervals, the result document and t
 `poisson_repairs.action` keeps the results file and writes the workflow. The local view stays on
 the user's machine: `poisson_repairs.sessions` and `poisson_repairs.records` read session logs
 and session records, and `poisson_repairs.bymodel` and `poisson_repairs.cost` join them to a
-branch's landings. `poisson_repairs.cli` is the `poisson-repairs` command.
+branch's landings. `poisson_repairs.dashboard` draws a results file as one HTML page.
+`poisson_repairs.cli` is the `poisson-repairs` command.
 
 Importing this package loads none of its modules, no other package and no network module.
 """

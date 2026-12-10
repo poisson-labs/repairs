@@ -2,12 +2,13 @@
 
 Which changes to a repository later needed a repair, read from its own history.
 
-This repository is private and has had no release yet. It holds four parts: the collectors,
+This repository is private and has had no release yet. It holds five parts: the collectors,
 which read one branch of a git repository, and its pull requests on GitHub, into a landings
 document that Poisson Graph's engine reads; the report, which turns that document into defect
 rates with their intervals; the results file with its GitHub Action, which keep one line of
-those numbers for every head of the branch, in the repository itself; and the local view, which
-ties landings to the coding sessions that wrote them and never leaves the machine it runs on.
+those numbers for every head of the branch, in the repository itself; the local view, which
+ties landings to the coding sessions that wrote them and never leaves the machine it runs on;
+and the dashboard, one HTML page drawn from the results file.
 
 | command | what it does |
 |---|---|
@@ -21,6 +22,7 @@ ties landings to the coding sessions that wrote them and never leaves the machin
 | `records collect` | writes one line per session record in a folder, outside any repository |
 | `by-model` | prints the defect rate by task type and model |
 | `cost` | prints what each shipped release cost in sessions, at list prices |
+| `dashboard` | writes one HTML page of a results file, with no script and nothing loaded |
 
 - Python 3.11 to 3.14, and git 2.24 or newer on the path. Tested on macOS and Linux. MIT
   licensed.
@@ -34,7 +36,8 @@ ties landings to the coding sessions that wrote them and never leaves the machin
 - It opens a connection only to read GitHub's API, with GET only, and only without `--offline`.
   `append --to branch:` also runs `git ls-remote`, `git fetch` and `git push` against the
   repository's own `origin`. `confirm` and `init` never read GitHub. The four local commands
-  open no connection and run no program. It calls no model and sends nothing anywhere else.
+  and `dashboard` open no connection and run no program. It calls no model and sends nothing
+  anywhere else.
 
 ## Install
 
@@ -760,6 +763,123 @@ prices". A release with no session prints "no session joined", and a document wi
 Under a subscription the figure is what the tokens would have cost at list prices, not what was
 paid. A session that only looked at a pull request is counted with it.
 
+## `dashboard`
+
+    poisson-repairs dashboard --from <results.jsonl> --out <file.html>
+                              [--private <by-model.json>] [--cost <cost.json>]
+                              [--repo <owner/name>] [--branch <name>]
+
+Reads a results file and writes one HTML page of it. The page computes nothing new: every rate,
+bound and p-value on it is a number a results line already holds, written the way `report`
+writes it.
+
+| option | meaning |
+|---|---|
+| `--from <file>` | required. A results file: the `results.jsonl` of the results branch, fetched by you, or an `append --to file:` target. It is only read |
+| `--out <file>` | required. Where the page is written. Its folder must exist |
+| `--private <file>` | a by-model document, as `by-model --out` writes one |
+| `--cost <file>` | a cost document, as `cost --out` writes one |
+| `--repo <owner/name>`, `--branch <name>` | which repo and branch the page is for, when the file holds more than one. Given together or not at all |
+
+No path has a default: the command reads the files it is given and nothing else. It reads no
+environment variable, runs no program, `git` included, and opens no connection. On success it
+prints one line, `Wrote the dashboard from <n> results lines.`, and never a path.
+
+    git show origin/poisson-repairs:results.jsonl > ../results.jsonl
+    poisson-repairs dashboard --from ../results.jsonl --out ../repairs.html
+
+### What the page shows
+
+The header gives the repo, the branch, and the latest line's head, time, window, counts of
+changes and versions. Then, each under its own heading:
+
+| section | holds |
+|---|---|
+| Labeled repairs, Reverts, Confirmed links | for each kind of evidence on its own: the latest line's defect rate with its interval, its repair share, a chart of the rate on every results line, and its unresolved lines by reason |
+| Inferred from code alone | when any line was computed with `--inferred`: the low and high rates, the range, and their chart |
+| Escapes | per kind of evidence, the count and each release's two counts |
+| Share repaired by day | the labeled curve at days 7, 14 and the window, and its step chart |
+| Periods | when a process change is declared: each period's rate, and each change against the period before it with its word, p-values, interval and the smallest fall it could have caught |
+| By class, By part of the system | the labeled and revert rates of each class and each part |
+| Every results line, Links | every line's numbers and every link, each in a table that stays closed until opened |
+| Limits | what the numbers cannot say |
+
+The latest line is the file's last line for that repo and branch. Each chart has one point per
+results line, placed by the line's `as_of` in UTC, with the interval as a bar through the point.
+A declared process change and a change of window are each marked with an upright line. No line
+is thinned, sampled or left out, and the page grows by a fixed amount per line: a file of
+5,000 lines makes a page of a few MiB.
+
+### What the page never shows
+
+- No rank, badge or score. No table is ordered by a rate, a count or a cost, and no colour or
+  mark says a number is good or bad: `lower` and `higher` are written the same way.
+- No number that adds two kinds of evidence. Labeled repairs, reverts, confirmed links and
+  inferred links are counted apart, each in its own section, column or row, and no row totals
+  them.
+- No zero in place of a number that is not there. A rate with no matured change is written as a
+  sentence; a labeled number of a line that did not read GitHub is written `not read`.
+- No time but those the results file holds: the page does not say when it was written, so the
+  same inputs give the same bytes on any machine.
+- No path, user name or host name.
+
+### No script, nothing loaded
+
+The page is one file of HTML, ASCII only, with inline SVG charts drawn when it is written. It
+has no script, no link, no image, no font and no form, and its content security policy
+(`default-src 'none'; style-src 'unsafe-inline'`) forbids every load. It opens from disk with no
+server. Every name taken from the results file (a branch, a tag, a part of the system, a process
+change's name) is escaped as text and is never written into an attribute.
+
+### What it refuses
+
+A refusal is one sentence on standard error and exit code 1, and writes no file. The sentence
+names an option or a line number, never a path and nothing of what a file holds.
+
+| refusal | when |
+|---|---|
+| a file was not found, or could not be opened | `--from`, `--private` or `--cost` |
+| the results file cannot be read at line n | a line that is not UTF-8, not one JSON object, holds a key twice or a `NaN`, misses a key of the result document, or holds a value outside its type, range or form. The first such line decides, and no page is written from the others |
+| the results file does not end in a newline | its last line is not whole |
+| a line was written by a newer `poisson-repairs` | its schema number is above 1 |
+| the file is not a results file | a landings document, a by-model or cost document, or a line of another command given to `--from` |
+| no line for this repo and branch | an empty file, or a `--repo` and `--branch` the file does not hold |
+| more than one repo or branch | pass `--repo` and `--branch` |
+| a private document cannot be read, is of another kind, is newer, or is for another repo or branch | `--private` and `--cost`, each at most 16 MiB. A by-model document must name the same repo and branch; a cost document, which holds no branch, the same repo. Both name the repo without its owner, so two repos of one name under two owners are not told apart |
+| a private page inside a git checkout | below |
+| the page could not be written | the folder of `--out` is missing or not writable, or `--out` is a folder; and `--out` naming one of the inputs |
+
+The dashboard is stricter than `append`, which reads seven keys of each earlier line: it checks
+every key it draws. A key it does not know is passed over, so a later release may add one. It
+never changes the results file. The page is written to a temporary file beside `--out` and
+renamed over it, so a failed run leaves the earlier page, or none.
+
+A command line that is itself wrong (no `--from` or `--out`, `--repo` without `--branch`) is
+usage and exit code 2.
+
+### The private options
+
+`--private` adds the section "Rate by model" from a by-model document, and `--cost` the section
+"Cost per shipped release" from a cost document. With either one the page holds model data: a
+cost is a model's tokens priced. Such a page
+
+- starts with the line `Private: holds model data`, and its title with `Private: `;
+- is refused inside a git checkout, by the same check as the local view's files and before any
+  file is opened: pass `--out` a path outside every repository;
+- is readable by its owner only;
+- prints `Wrote the private dashboard from <n> results lines. It holds model data: keep it out
+  of any repo.`
+
+Rate by model is observational, and the page says so first: sessions were not assigned to models
+at random. Its rows are in the document's order, task type then model, never by rate. Cost is
+at list prices; a release with no session reads "no session joined" and one whose sessions are
+all unpriced "no session priced", never `$0.00`.
+
+Without either option the page holds only what the results file holds: no model, token count,
+cost or session. Like the results file, it may be written anywhere, a checkout included. When
+the repo's owner is a person's account, or the measured branch is named after a person, that
+name is in the results file and so on the page.
+
 ## From Python
 
 ```python
@@ -808,6 +928,19 @@ line = summarize(records, session="<session id>", subagents=[])  # one sessions/
 
 `summarize` takes the parsed records of one session file, in file order, and one such iterable
 per subagent file. It asks each record only for the keys of `READ_KEYS`.
+
+```python
+from poisson_repairs.dashboard import load_private, load_results, render, write
+
+results = load_results(text, repo=None, branch=None)  # a results file's text, str or bytes
+page = render(results, by_model=None, cost=None)      # the page, a str
+by_model = load_private(document_text, kind="by-model")  # or kind="cost"
+write("results.jsonl", out="repairs.html", by_model=None, cost=None, repo=None, branch=None)
+```
+
+`load_results`, `load_private` and `render` open no file and read no clock; `write` is the
+command as a call and returns `Written(lines=..., private=...)`. A refused run raises
+`DashboardError`, whose `reason` is one of `DASHBOARD_REASONS`.
 
 ## Development
 
