@@ -75,3 +75,14 @@ All notable changes to Poisson Repairs are written here. The format follows
   bare repository, write each output whole, open no connection and run no program. Their
   messages hold no path, no part of a log line and no value of a record's field.
 - `poisson_repairs.sessions`: `READ_KEYS` and `summarize(records, *, session, subagents)`.
+- `poisson-repairs dashboard`: reads a results file and writes one HTML page of it to `--out`:
+  each kind of repair evidence with its rate, interval and a chart of every results line,
+  escapes, the share repaired by day, declared process changes, the rates by class and by part
+  of the system, and every line and link in a table. The page has no script, loads nothing and
+  holds no rank, badge or score; no number on it adds two kinds of evidence; the same inputs
+  give the same bytes. A results file with a line it cannot read gives no page.
+- `dashboard --private <by-model.json>` and `--cost <cost.json>` add the rate by model and the
+  cost per shipped release. Such a page says `Private: holds model data` in its first line and
+  is refused inside a git checkout.
+- `poisson_repairs.dashboard`: `load_results`, `load_private`, `render` and `write` as calls;
+  the records `Results` and `Written`; `DashboardError` and `DASHBOARD_REASONS`; `PRIVATE_LINE`.

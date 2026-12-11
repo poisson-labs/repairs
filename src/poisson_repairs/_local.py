@@ -86,18 +86,14 @@ def _is_repository(folder: str) -> bool:
     return all(os.path.lexists(os.path.join(folder, name)) for name in ("HEAD", "objects", "refs"))
 
 
-def check_out(path: str, *, default: bool = False) -> str:
-    """The absolute path an output is written to, or `Refused` when it is inside a git
-    checkout. Nothing is created and no program is run.
+def in_checkout(target: str) -> bool:
+    """Whether the absolute path `target` is inside a git checkout. Nothing is created and no
+    program is run.
 
-    The nearest folder that exists is resolved, so a symlink is followed. The path is refused
-    when that folder or any folder above it is a checkout, a linked worktree or a bare
-    repository, or when any part of the resolved path is named `.git`."""
-    refusal = Refused(DEFAULT_IN_CHECKOUT if default else IN_CHECKOUT)
-    target = os.path.abspath(path)
-    if os.path.isdir(target):
-        raise Refused(OUT_IS_FOLDER)
-    folder, missing = os.path.dirname(target), [os.path.basename(target)]
+    The nearest folder that exists (`target` itself when it is one) is resolved, so a symlink is
+    followed. The answer is yes when that folder or any folder above it is a checkout, a linked
+    worktree or a bare repository, or when any part of the resolved path is named `.git`."""
+    folder, missing = target, []
     while not os.path.isdir(folder):
         above = os.path.dirname(folder)
         if above == folder:
@@ -107,15 +103,25 @@ def check_out(path: str, *, default: bool = False) -> str:
     resolved = os.path.realpath(folder)
     parts = [part for part in resolved.replace("\\", "/").split("/") if part] + missing
     if any(part.casefold() == ".git" for part in parts):
-        raise refusal
+        return True
     here = resolved
     while True:
         if _is_repository(here):
-            raise refusal
+            return True
         above = os.path.dirname(here)
         if above == here:
-            break
+            return False
         here = above
+
+
+def check_out(path: str, *, default: bool = False) -> str:
+    """The absolute path an output is written to, or `Refused` when it names a folder or is
+    inside a git checkout (`in_checkout`). Nothing is created and no program is run."""
+    target = os.path.abspath(path)
+    if os.path.isdir(target):
+        raise Refused(OUT_IS_FOLDER)
+    if in_checkout(target):
+        raise Refused(DEFAULT_IN_CHECKOUT if default else IN_CHECKOUT)
     return target
 
 

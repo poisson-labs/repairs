@@ -92,6 +92,14 @@ COST_DESCRIPTION = (
     "inside a git checkout."
 )
 
+DASHBOARD_DESCRIPTION = (
+    "Read a results file and write one HTML page of it to --out: each kind of repair evidence "
+    "with its rate and interval, a chart of every results line, escapes, the share repaired by "
+    "day, declared process changes, and every line and link in a table. The page has no script "
+    "and loads nothing. With --private or --cost it also holds the rate by model or the cost "
+    "per release, says so in its first line, and is never written inside a git checkout."
+)
+
 
 def _window(text: str) -> int:
     try:
@@ -331,6 +339,45 @@ def _parser() -> argparse.ArgumentParser:
         metavar="<file>",
         help="write the document here, outside any git checkout, and print nothing",
     )
+
+    dashboard = commands.add_parser(
+        "dashboard", help="write a page of a results file", description=DASHBOARD_DESCRIPTION
+    )
+    dashboard.add_argument(
+        "--from",
+        dest="source",
+        required=True,
+        metavar="<results.jsonl>",
+        help="a results file, as `append` keeps one; it is only read",
+    )
+    dashboard.add_argument(
+        "--out", required=True, metavar="<file.html>", help="where the page is written"
+    )
+    dashboard.add_argument(
+        "--private",
+        default=None,
+        metavar="<by-model.json>",
+        help="a by-model document, as `by-model --out` writes one; the page becomes private",
+    )
+    dashboard.add_argument(
+        "--cost",
+        default=None,
+        metavar="<cost.json>",
+        help="a cost document, as `cost --out` writes one; the page becomes private",
+    )
+    dashboard.add_argument(
+        "--repo",
+        default=None,
+        metavar="<owner/name>",
+        help="the repo the page is for, when the file holds more than one; with --branch",
+    )
+    dashboard.add_argument(
+        "--branch",
+        default=None,
+        metavar="<name>",
+        help="the branch the page is for, when the file holds more than one; with --repo",
+    )
+    dashboard.set_defaults(usage=dashboard)
     return parser
 
 
@@ -402,6 +449,22 @@ def main(argv: Sequence[str] | None = None) -> int:
                 records=args.records,
                 config=args.config,
                 out=args.out,
+            )
+        if args.command == "dashboard":
+            if (args.repo is None) != (args.branch is None):
+                try:
+                    args.usage.error("--repo and --branch are given together or not at all")
+                except SystemExit:
+                    return 2
+            from poisson_repairs import dashboard
+
+            return dashboard.run(
+                source=args.source,
+                out=args.out,
+                private=args.private,
+                cost=args.cost,
+                repo=args.repo,
+                branch=args.branch,
             )
         from poisson_repairs.report import _command as commands
 
