@@ -129,7 +129,8 @@ def test_c8_41_no_number_in_the_report_is_a_sum_across_families() -> None:
     for heading, lines in r.blocks(text).items():
         if heading not in ("Labeled repairs", "Reverts", "Confirmed links", "Inferred from code alone", "Escapes"):
             continue
-        seen = set(r.whole_numbers("\n".join(lines)))
+        # the fixed sentence under the inferred heading carries its own numbers, which are no count of this report
+        seen = set(r.whole_numbers("\n".join(lines).replace(r.S[4], "")))
         assert seen & ACROSS == set(), heading
 
 

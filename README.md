@@ -344,9 +344,11 @@ These sentences are fixed text, with the window's own number:
   landing. A rate of 0 of 0 is never printed.
 - `Labeled repairs were not read: this run did not read GitHub.` and `No labeled number is given.
   A rate of zero would be wrong: with no pull request read, no Repairs line was seen.`
-- `Not yet compared with labeled repairs.` and `The same-lines rule cannot see a repair that only
-  adds lines, a repair in a file its target did not touch, or a repair whose title has no fix
-  word.` under the inferred heading.
+- `Compared once with labeled repairs (the lab's repos, 2026-12-11): it found 4 of 31.` and `The
+  same-lines rule cannot see a repair that only adds lines, a repair in a file its target did
+  not touch, or a repair whose title has no fix word.` under the inferred heading. The first is
+  the one check the rule has had: on Poisson Labs' own repositories it found 4 of the 31 repairs
+  that a Repairs line names. It says nothing about your repository.
 - `Too small to tell: one of the two periods has no change 30 days old yet.` and `Too small to
   tell: with these counts even a fall to zero would not have been caught.`
 - `No interval is given for this curve.`

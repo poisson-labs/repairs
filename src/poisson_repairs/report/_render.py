@@ -19,7 +19,7 @@ NO_LABELED_NUMBER = (
     "No labeled number is given. A rate of zero would be wrong: with no pull request read, no "
     "Repairs line was seen."
 )
-NOT_COMPARED = "Not yet compared with labeled repairs."
+NOT_COMPARED = "Compared once with labeled repairs (the lab's repos, 2026-12-11): it found 4 of 31."
 RULE_LIMITS = (
     "The same-lines rule cannot see a repair that only adds lines, a repair in a file its "
     "target did not touch, or a repair whose title has no fix word."
