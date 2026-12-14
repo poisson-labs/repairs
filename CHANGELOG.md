@@ -33,7 +33,7 @@ All notable changes to Poisson Repairs are written here. The format follows
 - `poisson_repairs.report`: the same as calls: `gather`, `report`, `render`, `candidates`,
   `confirm`, `load_settings`, `load_pairs`; the records `Inputs`, `Settings`, `ProcessChange`,
   `Report` and `Candidate`; `ReportError` and `REPORT_REASONS`.
-- A dependency on `poisson-prove` (0.6.0 or newer): every interval, p-value and detection limit
+- A dependency on `poisson-prove` (0.7.1 or newer): every interval, p-value and detection limit
   in a report is computed by `poisson_prove.stats`.
 - `poisson-repairs append`: computes the result document for the head of the measured branch,
   with GitHub read, and adds it as one line to a results file, `results.jsonl`, unless the file

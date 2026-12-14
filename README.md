@@ -28,7 +28,7 @@ and the dashboard, one HTML page drawn from the results file.
 - Python 3.11 to 3.14, and git 2.24 or newer on the path. Tested on macOS and Linux. MIT
   licensed.
 - Two dependencies: `poisson-graph` (0.1.2 or newer, below 0.3), whose engine reads the landings
-  document, links repairs and counts them; and `poisson-prove` (0.6.0 or newer), which computes
+  document, links repairs and counts them; and `poisson-prove` (0.7.1 or newer), which computes
   every interval, p-value and detection limit a report holds. This package computes none of its
   own.
 - It never writes to the repository's index, its working tree's tracked files or its local

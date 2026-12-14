@@ -28,7 +28,7 @@ classifiers = [
 ]
 # The landings document, its reader and the engine that reads it are Poisson Graph's. Every
 # interval, p-value and detection limit in a report is Poisson Prove's.
-dependencies = ["poisson-graph>=0.1.2,<0.3", "poisson-prove>=0.6.0"]
+dependencies = ["poisson-graph>=0.1.2,<0.3", "poisson-prove>=0.7.1"]
 
 [project.urls]
 Homepage = "https://github.com/poisson-labs/repairs"
