@@ -9,7 +9,7 @@ import pytest
 import repairs_hub as hubs
 import repairs_world as w
 
-TOKEN = "ghs_AddressTestTokenNeverForwarded000001"
+TOKEN = "test-token-sentinel-address-never-forwarded"
 
 
 def shop(root: Path) -> tuple[w.Repo, list[str]]:
@@ -80,7 +80,7 @@ def refused_before_any_request(tmp_path: Path, repo: w.Repo, url: str) -> None:
     w.refused(done, out=out)
 
 
-@pytest.mark.parametrize("shape", ["http://someone@{host}", "http://someone:secret@{host}", "http://{host}?page=1", "http://{host}/api/v3?x=1", "http://{host}#top", "http://{host}/#"],
+@pytest.mark.parametrize("shape", ["http://someone@{host}", "http://someone:placeholder@{host}", "http://{host}?page=1", "http://{host}/api/v3?x=1", "http://{host}#top", "http://{host}/#"],
                          ids=["a-user", "a-user-and-password", "a-query", "a-query-after-a-prefix", "a-fragment", "an-empty-fragment"])
 def test_c8_82_an_address_with_a_user_a_query_or_a_fragment_is_refused_before_any_request(tmp_path: Path, shape: str) -> None:
     repo, ids = shop(tmp_path / "shop")
@@ -96,7 +96,7 @@ def test_c8_82_an_address_with_a_user_a_query_or_a_fragment_is_refused_before_an
         "http://repairs-test.invalid", "http://repairs-test.invalid:8080/api/v3", "http://127.0.0.1.repairs-test.invalid",
         "http://localhost.repairs-test.invalid", "http://10.255.255.1", "ftp://repairs-test.invalid",
         "file:///tmp/api", "repairs-test.invalid", "//repairs-test.invalid", "", "https://",
-        "https://someone@repairs-test.invalid", "https://someone:secret@repairs-test.invalid",
+        "https://someone@repairs-test.invalid", "https://someone:placeholder@repairs-test.invalid",
         "https://repairs-test.invalid?x=1", "https://repairs-test.invalid#top",
     ],
 )

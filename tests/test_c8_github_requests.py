@@ -10,7 +10,7 @@ import pytest
 import repairs_hub as hubs
 import repairs_world as w
 
-TOKEN = "ghs_Zq7TokenValueNeverShown0123456789abcd"
+TOKEN = "test-token-sentinel-requests-never-shown"
 
 
 def shop(root: Path) -> tuple[w.Repo, list[str]]:

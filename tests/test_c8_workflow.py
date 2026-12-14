@@ -348,5 +348,5 @@ def test_c8_118_no_address_in_either_file_is_outside_the_three_hosts() -> None:
         assert hosts_in(text) <= set(HOSTS), hosts_in(text)
         assert "poissonlabs" not in text.lower() and "telemetry" not in text.lower()
         assert re.search(r"\b\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3}\b(?!\s*--hash)", re.sub(r"==\S+", "", text)) is None
-    assert hosts_in("see https://PyPI.org/x and http://user:pw@evil.example/y") == {"pypi.org", "evil.example"}
+    assert hosts_in("see https://PyPI.org/x and http://someone:placeholder@evil.example/y") == {"pypi.org", "evil.example"}
     assert "curl" not in action_text() and "wget" not in action_text()

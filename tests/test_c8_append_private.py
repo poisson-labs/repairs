@@ -3,7 +3,7 @@ refusal a test can reach; and what `report` and `append` contact (C8.115, C8.121
 
 The repository and GitHub's answers are the ones the collectors' own privacy test builds, with a
 marker in every name, address, message, line of code, path, side branch and field of a pull
-request. This file adds markers where M4 could leak one: the bare repository `origin` stands
+request. This file adds markers where append or init could leak one: the bare repository `origin` stands
 for, the target file's path, the target branch's name, a tag that is no release, and the words a
 failing git prints.
 """
