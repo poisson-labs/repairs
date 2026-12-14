@@ -1,16 +1,29 @@
 # On every pull request, every push to main, and by hand:
-# - lint: ruff check and mypy, as pyproject.toml configures them.
+# - lint: ruff check, ruff format --check and mypy, as pyproject.toml configures them.
 # - suite: the whole test suite on Linux with Python 3.11, 3.12, 3.13 and 3.14, and on macOS with
-#   3.11 and 3.14. Each job prints the git it runs against first, since the tests drive the real
-#   `git` program, and pytest lists the reason for every skipped test.
+#   3.11 and 3.14, against the newest poisson-graph and poisson-prove that pyproject.toml allows.
+#   Each job prints the git it runs against first, since the tests drive the real `git` program,
+#   and pytest lists the reason for every skipped test.
+#   On Linux with 3.13 the suite runs with a recording `git` first on PATH, and the test files
+#   that started git must be exactly tests/old_git_files.txt.
+# - floors (3.11): the whole suite on the oldest Python, with poisson-graph and poisson-prove at
+#   the lowest versions pyproject.toml allows. The job fails if the versions it names are not
+#   pyproject.toml's lower bounds, or are not the versions installed.
+# - old-git: git 2.24.0 (the oldest git the README supports) and 2.39.5 (the last release before
+#   2.40, where the collector starts to pass `--attr-source`) built from kernel.org's release
+#   tarballs, each checked against the SHA-256 written below, and the files in
+#   tests/old_git_files.txt run against each. A test that skips on one of them must be listed
+#   for that git in tests/old_git_skips.txt, and a listed test must skip.
 # - build, then clean-install: the sdist and the wheel built once from the tree; the wheel
-#   installed into a fresh environment outside the checkout on 3.11 and 3.14, where the command
-#   and the import are run from an empty folder.
+#   installed into a fresh environment outside the checkout on 3.11 and 3.14, where `--version`,
+#   `--help`, every command's `--help` and an import of every public module are run from an
+#   empty folder.
 #
-# The package depends on poisson-graph and poisson-prove; the suite needs the dev extra. The tests reach no
-# host: GitHub is a stand-in on a loopback port. No step reads a secret, and the token is
-# read-only. A pull request's run is cancelled when a newer one starts for it. Every action is
-# pinned to a full commit SHA, with its release beside it.
+# The package depends on poisson-graph and poisson-prove; the suite needs the dev extra. The tests
+# reach no host: GitHub is a stand-in on a loopback port. Wherever tests run, the checkout holds
+# the whole history, which one test reads. No step reads a secret, and the token is read-only. A
+# pull request's run is cancelled when a newer one starts for it. Every action is pinned to a
+# full commit SHA, with its release beside it.
 name: CI
 
 on:
@@ -48,6 +61,8 @@ jobs:
           echo "$PWD/.venv/bin" >> "$GITHUB_PATH"
       - name: Ruff
         run: ruff check .
+      - name: Ruff format
+        run: ruff format --check .
       - name: Mypy
         run: mypy
 
@@ -82,8 +97,238 @@ jobs:
           python -m venv .venv
           .venv/bin/python -m pip install --quiet -e ".[dev]"
           echo "$PWD/.venv/bin" >> "$GITHUB_PATH"
+      # The recording git appends the id of the running test, which a small pytest plugin keeps
+      # in a file, so a test is found even when git is run with an environment of its own.
+      - name: A git that writes down which test started it
+        if: matrix.os == 'ubuntu-24.04' && matrix.python == '3.13'
+        run: |
+          real=$(command -v git)
+          cat=$(command -v cat)
+          rec="$RUNNER_TEMP/recording-git"
+          mkdir "$rec"
+          echo '(no test)' > "$rec/current"
+          cat > "$rec/record_git_starts.py" <<'PY'
+          import os
+          from pathlib import Path
+
+          FOLDER = Path(os.environ["RECORD_GIT_FOLDER"])
+
+
+          def _now(text):
+              part = FOLDER / "current.part"
+              part.write_text(text + "\n", encoding="utf-8")
+              os.replace(part, FOLDER / "current")
+
+
+          def pytest_collectstart(collector):
+              _now(f"(collecting) {collector.nodeid}")
+
+
+          def pytest_collection_finish(session):
+              _now("(no test)")
+
+
+          def pytest_runtest_logstart(nodeid, location):
+              _now(nodeid)
+
+
+          def pytest_runtest_logfinish(nodeid, location):
+              _now("(no test)")
+          PY
+          printf '%s\n' '#!/bin/sh' "'$cat' '$rec/current' >> '$rec/starts.log'" "exec '$real' \"\$@\"" > "$rec/git"
+          chmod +x "$rec/git"
+          cat "$rec/git"
+          echo "$rec" >> "$GITHUB_PATH"
+          {
+            echo "RECORD_GIT_FOLDER=$rec"
+            echo "PYTHONPATH=$rec"
+            echo "PYTEST_PLUGINS=record_git_starts"
+          } >> "$GITHUB_ENV"
       - name: Tests
         run: python -m pytest -q -rs
+      - name: The test files that started git are tests/old_git_files.txt
+        if: matrix.os == 'ubuntu-24.04' && matrix.python == '3.13'
+        run: |
+          python - <<'PY'
+          import os, sys
+          from pathlib import Path
+          log = Path(os.environ["RECORD_GIT_FOLDER"]) / "starts.log"
+          starts = log.read_text(encoding="utf-8").splitlines() if log.is_file() else []
+          outside = sorted({line for line in starts if "::" not in line})
+          started = sorted({line.split("::", 1)[0] for line in starts if "::" in line and not line.startswith("(")})
+          for line in outside:
+              print(f"{sum(1 for s in starts if s == line)} starts outside any test: {line}")
+          print(f"git was started {len(starts)} times, by tests in {len(started)} files:")
+          print("\n".join(started))
+          listed_path = Path("tests/old_git_files.txt")
+          listed = listed_path.read_text(encoding="utf-8").splitlines() if listed_path.is_file() else []
+          failed = False
+          if outside:
+              failed = True
+              print(f"::error::git was started outside any test: {outside}")
+          for path in sorted(set(started) - set(listed)):
+              failed = True
+              print(f"::error::{path} started git and is not in tests/old_git_files.txt")
+          for path in sorted(set(listed) - set(started)):
+              failed = True
+              print(f"::error::{path} is in tests/old_git_files.txt and started no git")
+          sys.exit(1 if failed else 0)
+          PY
+
+  floors:
+    name: floors (3.11)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    env:
+      GRAPH_FLOOR: "0.1.2"
+      PROVE_FLOOR: "0.6.0"
+    steps:
+      - name: The git the tests run against
+        run: git --version
+      # The whole history, as in suite.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
+        with:
+          python-version: "3.11"
+      - name: Install with poisson-graph and poisson-prove at their floors
+        run: |
+          python -m venv .venv
+          .venv/bin/python -m pip install --quiet -e ".[dev]" "poisson-graph==$GRAPH_FLOOR" "poisson-prove==$PROVE_FLOOR"
+          .venv/bin/python -m pip check
+          echo "$PWD/.venv/bin" >> "$GITHUB_PATH"
+      - name: The installed versions are the floors pyproject.toml names
+        run: |
+          python - <<'PY'
+          import os, sys, tomllib
+          from importlib.metadata import version
+          from pathlib import Path
+
+          needs = tomllib.loads(Path("pyproject.toml").read_text(encoding="utf-8"))["project"]["dependencies"]
+          failed = False
+          for name, floor in (("poisson-graph", os.environ["GRAPH_FLOOR"]), ("poisson-prove", os.environ["PROVE_FLOOR"])):
+              print(f"{name} {version(name)}")
+              if version(name) != floor:
+                  failed = True
+                  print(f"::error::{name} {version(name)} is installed, not the floor {floor}")
+              lower = [need for need in needs if need.replace(" ", "").split(",")[0] == f"{name}>={floor}"]
+              if len(lower) != 1:
+                  failed = True
+                  print(f"::error::pyproject.toml does not require {name}>={floor}: {needs}")
+          sys.exit(1 if failed else 0)
+          PY
+      - name: Tests
+        run: python -m pytest -q -rs
+
+  old-git:
+    name: old-git (${{ matrix.version }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - version: "2.24.0"
+            sha256: 9f71d61973626d8b28c4cdf8e2484b4bf13870ed643fed982d68b2cfd754371b
+          - version: "2.39.5"
+            sha256: c58da92c378df4a986ca33266897a7397e86c22ee266a284d8c2432c39066b59
+    env:
+      OLD_GIT: ${{ matrix.version }}
+      OLD_GIT_SHA256: ${{ matrix.sha256 }}
+      # The build, kept here so the cache key is the SHA-256 of exactly this text. No network
+      # transport and no TLS library is built: the tests use local remotes only, and without
+      # OpenSSL git uses its own SHA-1.
+      OLD_GIT_BUILD: |
+        set -euo pipefail
+        cd "$RUNNER_TEMP"
+        curl --fail --location --silent --show-error --output git.tar.xz \
+          "https://mirrors.edge.kernel.org/pub/software/scm/git/git-$OLD_GIT.tar.xz"
+        echo "$OLD_GIT_SHA256  git.tar.xz" | sha256sum --check --strict
+        if dpkg-query -W -f='${Status}' zlib1g-dev 2>/dev/null | grep -q 'install ok installed'; then
+          echo "zlib1g-dev: already on the image"
+        else
+          echo "zlib1g-dev: not on the image, installed from Ubuntu's archive"
+          sudo apt-get update -q
+          sudo apt-get install -y -q --no-install-recommends zlib1g-dev
+        fi
+        cc --version | head -n 1
+        tar -xJf git.tar.xz
+        cd "git-$OLD_GIT"
+        make -j"$(nproc)" prefix="$HOME/old-git/$OLD_GIT" NO_OPENSSL=1 NO_CURL=1 NO_EXPAT=1 \
+          NO_GETTEXT=1 NO_TCLTK=1 NO_PERL=1 NO_PYTHON=1 install
+    steps:
+      # The whole history, as in suite; the runner's own git makes the checkout.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
+        with:
+          python-version: "3.13"
+      - id: key
+        name: The cache key
+        run: echo "key=old-git-$OLD_GIT-ubuntu-24.04-$(printf '%s' "$OLD_GIT_BUILD" | sha256sum | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
+      - id: cache
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
+        with:
+          path: ~/old-git/${{ matrix.version }}
+          key: ${{ steps.key.outputs.key }}
+      - name: Build git ${{ matrix.version }} from source
+        if: steps.cache.outputs.cache-hit != 'true'
+        run: bash -c "$OLD_GIT_BUILD"
+      - name: Put git ${{ matrix.version }} first on PATH
+        run: echo "$HOME/old-git/$OLD_GIT/bin" >> "$GITHUB_PATH"
+      - name: Install
+        run: |
+          python -m venv .venv
+          .venv/bin/python -m pip install --quiet -e ".[dev]"
+          echo "$PWD/.venv/bin" >> "$GITHUB_PATH"
+      # The version check sits in the same shell as pytest, so the tests can only run on this git.
+      - name: Tests on git ${{ matrix.version }}
+        run: |
+          git --version
+          if [ "$(git --version)" != "git version $OLD_GIT" ]; then
+            echo "::error::this job runs $(git --version), not git version $OLD_GIT"; exit 1
+          fi
+          files=$(cat tests/old_git_files.txt)
+          test -n "$files"
+          python -m pytest -q -rs --junitxml=old-git.xml $files
+      - name: Every skipped test is listed for this git in tests/old_git_skips.txt, and every listed test skipped
+        if: ${{ !cancelled() && hashFiles('old-git.xml') != '' }}
+        run: |
+          python - <<'PY'
+          import os, sys
+          import xml.etree.ElementTree as ET
+          from pathlib import Path
+
+          def test_id(case):
+              # junit's classname is the module's dotted path, then any class: find the file.
+              parts = case.get("classname", "").split(".")
+              for cut in range(len(parts), 0, -1):
+                  path = Path(*parts[:cut]).with_suffix(".py")
+                  if path.is_file():
+                      return "::".join([path.as_posix(), *parts[cut:], case.get("name")])
+              sys.exit(f"::error::no test file for {case.get('classname')}")
+
+          cases = list(ET.parse("old-git.xml").getroot().iter("testcase"))
+          skipped = {test_id(c): c.find("skipped").get("message", "") for c in cases if c.find("skipped") is not None}
+          # A line of the list is the git's version, a space, and the test's id.
+          lines = Path("tests/old_git_skips.txt").read_text(encoding="utf-8").splitlines()
+          allowed = [line.split(" ", 1)[1] for line in lines if line.split(" ", 1)[0] == os.environ["OLD_GIT"]]
+          print(f"{len(cases)} tests, {len(skipped)} skipped:")
+          for test, why in sorted(skipped.items()):
+              print(f"  {test}: {why}")
+          failed = False
+          for test in sorted(set(skipped) - set(allowed)):
+              failed = True
+              print(f"::error::{test} skipped on this git and is not listed for it in tests/old_git_skips.txt")
+          for test in sorted(set(allowed) - set(skipped)):
+              failed = True
+              print(f"::error::{test} is listed for this git in tests/old_git_skips.txt and did not skip")
+          sys.exit(1 if failed else 0)
+          PY
 
   build:
     runs-on: ubuntu-24.04
@@ -126,7 +371,7 @@ jobs:
           path: ${{ runner.temp }}/dist
       # No checkout: the environment and the folder the command runs in are both outside any
       # copy of the source, so only the installed wheel can answer.
-      - name: Install the wheel in a fresh environment and run the command from an empty folder
+      - name: Install the wheel in a fresh environment and run every command from an empty folder
         run: |
           python -m venv "$RUNNER_TEMP/clean"
           "$RUNNER_TEMP/clean/bin/python" -m pip install --quiet "$RUNNER_TEMP"/dist/*.whl
@@ -136,7 +381,42 @@ jobs:
           poisson-repairs --version
           poisson-repairs --help
           poisson-repairs collect --help
+          poisson-repairs report --help
+          poisson-repairs candidates --help
+          poisson-repairs confirm --help
           poisson-repairs append --help
           poisson-repairs init --help
-          python -c "import poisson_repairs, poisson_repairs.collect, poisson_repairs.action"
+          poisson-repairs sessions collect --help
+          poisson-repairs records collect --help
+          poisson-repairs by-model --help
+          poisson-repairs cost --help
+          poisson-repairs dashboard --help
+          python - <<'PY'
+          # Every module of the installed package whose name has no leading underscore is
+          # imported by name, and the names written here must be all of them.
+          import importlib, pkgutil, sys
+          import poisson_repairs
+
+          named = [
+              "poisson_repairs.action",
+              "poisson_repairs.bymodel",
+              "poisson_repairs.cli",
+              "poisson_repairs.collect",
+              "poisson_repairs.cost",
+              "poisson_repairs.dashboard",
+              "poisson_repairs.records",
+              "poisson_repairs.report",
+              "poisson_repairs.sessions",
+          ]
+          for name in named:
+              importlib.import_module(name)
+              print(f"imported {name}")
+          found = sorted(
+              info.name
+              for info in pkgutil.walk_packages(poisson_repairs.__path__, "poisson_repairs.")
+              if not any(part.startswith("_") for part in info.name.split("."))
+          )
+          if found != named:
+              sys.exit(f"::error::the installed package's public modules are {found}, and this step imports {named}")
+          PY
           python -c "from importlib import resources; import json; json.loads(resources.files('poisson_repairs').joinpath('schemas/result-1.schema.json').read_text())"
