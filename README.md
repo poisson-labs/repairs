@@ -2,7 +2,8 @@
 
 Which changes to a repository later needed a repair, read from its own history.
 
-This repository is private and has had no release yet. It holds five parts: the collectors,
+Poisson Repairs is pre-release: `poisson-repairs` is not on PyPI yet, so it is installed from a
+clone of this repository, as below. It holds five parts: the collectors,
 which read one branch of a git repository, and its pull requests on GitHub, into a landings
 document that Poisson Graph's engine reads; the report, which turns that document into defect
 rates with their intervals; the results file with its GitHub Action, which keep one line of
@@ -41,10 +42,75 @@ and the dashboard, one HTML page drawn from the results file.
 
 ## Install
 
-From a clone of this repository:
+`poisson-repairs` is not on PyPI yet. Install it from a clone of this repository:
 
+    git clone https://github.com/poisson-labs/repairs.git && cd repairs
     python3 -m venv .venv && source .venv/bin/activate
     pip install -e .
+
+## A first run
+
+This reads the history of the clone you just made, with git alone, and prints its report. It
+needs the install above and nothing else: no token and no connection.
+
+    poisson-repairs collect --offline --out ../landings.json
+    poisson-repairs report --offline
+
+`collect` writes the landings document beside the clone, not inside it, and prints one line. On
+a clone whose head was `d3278210`, it printed:
+
+    {"branch": "main", "github": "not_read", "head": "d3278210ab3a6944bfc2594ab09be390eb9c1d96", "landings": 6, "near_misses": 0, "releases": 0, "repo": "poisson-labs/repairs", "schema": "poisson-repairs.collect/1", "skipped_files": 0, "tags_skipped": 0, "with_pr": 0}
+
+and `report` printed, in full:
+
+    Repairs report
+    Repo: poisson-labs/repairs
+    Branch: main
+    Head: d3278210ab3a6944bfc2594ab09be390eb9c1d96
+    As of: 2026-12-11T01:10:22Z
+    Window: 30 days
+    Landings: 6
+    Matured landings: 0
+
+    Labeled repairs
+    Labeled repairs were not read: this run did not read GitHub.
+    No labeled number is given. A rate of zero would be wrong: with no pull request read, no Repairs line was seen.
+
+    Reverts
+    No change is 30 days old yet, so there is no rate.
+    Repair share: 0.0% (0 of 6)
+    Links: 0
+    Unresolved lines: 0
+
+    Confirmed links
+    No change is 30 days old yet, so there is no rate.
+    Repair share: 0.0% (0 of 6)
+    Links: 0
+    Unresolved lines: 0
+
+    Escapes
+    Revert escapes: 0
+    Confirmed escapes: 0
+
+    Share repaired by day
+    Labeled repairs were not read: this run did not read GitHub.
+
+    By class
+    product, reverts: No change is 30 days old yet, so there is no rate.
+    tests_ci, reverts: No change is 30 days old yet, so there is no rate.
+    docs, reverts: No change is 30 days old yet, so there is no rate.
+
+    Limits
+    Changes are not independent trials (one session can produce several), so each interval is the binomial's and may be too narrow.
+    A change younger than 30 days is not in any rate.
+    A labeled rate depends on people writing the Repairs line.
+
+The branch had six landings then: its first commit and five merged pull requests. None was 30
+days old, so no rate is given, and with GitHub not read no labeled repair is counted at all,
+rather than counted as zero. A clone taken later has a later head and more landings, and once
+its changes are 30 days old the report gives each rate with its interval. Without `--offline`,
+both commands also read the branch's pull requests from GitHub's API (see "GitHub" under
+`collect`).
 
 ## `collect`
 
@@ -486,7 +552,8 @@ writes two files at the top of the working tree and commits nothing:
 refused). Its name must be 1 to 200 ASCII letters, digits, `.`, `_`, `-` and `/`, so it is
 written into the workflow in single quotes with nothing to escape. `init` reads nothing of
 GitHub and runs no git command but `rev-parse` and `symbolic-ref`. It prints one line per file.
-Commit both files on the measured branch to start the Action.
+Commit both files on the measured branch to start the Action, once `poisson-repairs` 0.1.0 is
+on PyPI (below).
 
 **The workflow** runs on `push` to the measured branch only, so on every merge, and on no other
 event: not on a pull request, not on a push to any other branch, the results branch included.
@@ -514,14 +581,19 @@ from `action/requirements.txt`, each pinned to one version with its hashes, with
 quoted shell variable; no command holds an expression an input could be read in. When `append`
 refuses, the job fails and nothing was written.
 
+**Before 0.1.0 is on PyPI.** The version the Action installs is `poisson-repairs==0.1.0`, from
+PyPI, and 0.1.0 is not released yet. Until it is, the Action's install step fails, so the
+workflow that `init` writes adds no line. Run `append` locally in the meantime, as shown at the
+end of this section.
+
 **What it never does.** It sends nothing to Poisson Labs and has no setting that would: no
 telemetry, no version check. It contacts PyPI to install, GitHub's API for the repository it
 runs in (GET only), and that repository's own `origin`, with `git fetch` and `git push`, for
 the results branch. It never pushes to the measured branch, never forces a push, never opens a
 pull request, an issue or a comment, and never writes a file outside the results branch.
 
-Without Actions, the same runs locally: `poisson-repairs append --to file:<path>` with a token
-in `GITHUB_TOKEN`, or `report`.
+Without Actions, or before 0.1.0 is on PyPI, the same runs locally:
+`poisson-repairs append --to file:<path>` with a token in `GITHUB_TOKEN`, or `report`.
 
 ## The local view: `sessions collect`, `records collect`, `by-model` and `cost`
 
@@ -638,7 +710,7 @@ fields.
 |---|---|---|
 | `session` | any text | the text |
 | `kind` | `spec`, `tests`, `build`, `release`, `fix`, `review`, `docs` or `run` | the word |
-| `repo` | `name` or `owner/name`; `vault only` and `none` are null | the text |
+| `repo` | `name` or `owner/name`; `none` and `vault only` both mean the work wrote no repository, and are null | the text |
 | `model` | a model id, alone | the id |
 | `effort` | one word of lower-case letters | the word |
 | `claude_session` | text that holds exactly one session id | the id alone; anything after it is dropped |
@@ -952,3 +1024,8 @@ command as a call and returns `Written(lines=..., private=...)`. A refused run r
 
 The tests build real git repositories and drive the real `git`; the GitHub tests run against a
 stand-in on a loopback port, so no test reaches the network.
+
+The suite runs from a clone of this repository with its whole history. One test reads that
+history: it checks that the commit the workflow from `init` pins the Action to is an earlier
+commit of the branch, with the same `action.yml` and lock file. In an unpacked sdist, which has
+no history, or in a shallow clone, that one test fails.

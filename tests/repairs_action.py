@@ -52,7 +52,7 @@ ADDRESS = "https://github.com/acme/shop.git"
 HEX40 = re.compile(r"[0-9a-f]{40}")
 TIME = re.compile(r"\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d{1,6})?Z")
 
-TOKEN = "ghs_tokenSENTINELvalue0123456789"
+TOKEN = "test-token-sentinel-action-value"
 
 
 def act() -> Any:

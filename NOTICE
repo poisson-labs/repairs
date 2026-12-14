@@ -1,0 +1,188 @@
+Poisson Repairs
+Copyright (c) 2026 Taylor Kolasinski / Poisson Labs
+
+Poisson Repairs is distributed under the MIT licence; see LICENSE.
+
+The installed package (the wheel) contains no third-party code, data or model weights. It
+depends on the two packages in the next section and copies no code from either. Several of
+its commands run the `git` program you have installed, and some read GitHub's REST API;
+neither is distributed with it.
+
+--------------------------------------------------------------------------------
+Dependencies
+
+poisson-graph
+https://github.com/poisson-labs/graph
+Licence file: https://github.com/poisson-labs/graph/blob/main/LICENSE
+First party: Poisson Labs. MIT licence. Distributed on PyPI as the poisson-graph
+distribution and a declared dependency of this package, with a floor and a ceiling in
+pyproject.toml. Repairs writes Graph's landings document and runs Graph's engine on it.
+Graph's own NOTICE lists what it uses.
+
+poisson-prove
+https://github.com/poisson-labs/prove
+Licence file: https://github.com/poisson-labs/prove/blob/main/LICENSE
+First party: Poisson Labs. MIT licence. Distributed on PyPI as the poisson-prove
+distribution and a declared dependency of this package, with a floor in pyproject.toml.
+Every interval, p-value and detection limit in a report comes from it. The third-party
+data Prove itself carries is documented in Prove's own NOTICE:
+https://github.com/poisson-labs/prove/blob/main/NOTICE
+
+--------------------------------------------------------------------------------
+What the GitHub Action installs on a runner
+
+action.yml installs the packages pinned in action/requirements.txt into a virtual
+environment on the runner, then poisson-repairs itself. Apart from poisson-graph and
+poisson-prove above, each is a dependency of Prove or of one of Prove's dependencies;
+none is copied into this repository or the package. Each licence below was read from the
+licence file in that version's wheel on PyPI, read 2026-12-13, and each address is the
+project's own licence file.
+
+linkify-it-py 2.2.0
+https://github.com/tsutsu3/linkify-it-py/blob/main/LICENSE
+Licence: MIT
+
+    Copyright (c) 2020 tsutsu3
+
+markdown-it-py 4.3.0
+https://github.com/executablebooks/markdown-it-py/blob/master/LICENSE
+Licence: MIT
+
+    Copyright (c) 2020 ExecutableBookProject
+
+mdit-py-plugins 0.7.0
+https://github.com/executablebooks/mdit-py-plugins/blob/master/LICENSE
+Licence: MIT
+
+    Copyright (c) 2020 ExecutableBookProject
+
+mdurl 0.1.2
+https://github.com/executablebooks/mdurl/blob/master/LICENSE
+Licence: MIT
+
+    Copyright (c) 2015 Vitaly Puzrin, Alex Kocharin.
+    Copyright (c) 2021 Taneli Hukkinen
+
+numpy 2.5.5
+https://github.com/numpy/numpy/blob/main/LICENSE.txt
+Licence: BSD-3-Clause AND 0BSD AND MIT AND Zlib AND CC0-1.0 (the wheel's own expression;
+the main licence is BSD 3-Clause, and the wheel carries the licence files of the parts it
+bundles)
+
+    Copyright (c) 2005-2025, NumPy Developers.
+
+pandas 3.1.2
+https://github.com/pandas-dev/pandas/blob/main/LICENSE
+Licence: BSD 3-Clause (the wheel also carries the licence files of the parts it bundles)
+
+    Copyright (c) 2008-2011, AQR Capital Management, LLC, Lambda Foundry, Inc. and PyData Development Team
+    Copyright (c) 2011-2026, Open source contributors.
+
+platformdirs 4.14.10
+https://github.com/tox-dev/platformdirs/blob/main/LICENSE
+Licence: MIT
+
+    Copyright (c) 2010-202x The platformdirs developers
+
+pyarrow 26.0.1
+https://github.com/apache/arrow/blob/main/LICENSE.txt
+Licence: Apache-2.0 (the wheel also carries Apache Arrow's NOTICE.txt)
+
+    Apache License
+    Version 2.0, January 2004
+
+Pygments 2.21.0
+https://github.com/pygments/pygments/blob/master/LICENSE
+Licence: BSD 2-Clause
+
+    Copyright (c) 2006-2022 by the respective authors (see AUTHORS file).
+
+python-dateutil 4.0.0
+https://github.com/dateutil/dateutil/blob/master/LICENSE
+Licence: BSD 3-Clause
+
+    Copyright 2017- Paul Ganssle <paul@ganssle.io>
+    Copyright 2017- dateutil contributors (see AUTHORS file)
+
+rich 15.0.0
+https://github.com/Textualize/rich/blob/master/LICENSE
+Licence: MIT
+
+    Copyright (c) 2020 Will McGugan
+
+SciPy 1.18.1
+https://github.com/scipy/scipy/blob/main/LICENSE.txt
+Licence: BSD 3-Clause (the wheel also carries the licence texts of the parts it bundles)
+
+    Copyright (c) 2001-2002 Enthought, Inc. 2003, SciPy Developers.
+
+textual 8.2.8
+https://github.com/Textualize/textual/blob/main/LICENSE
+Licence: MIT
+
+    Copyright (c) 2021 Will McGugan
+
+threadpoolctl 3.8.0
+https://github.com/joblib/threadpoolctl/blob/master/LICENSE
+Licence: BSD 3-Clause
+
+    Copyright (c) 2019, threadpoolctl contributors
+
+typing_extensions 4.16.0
+https://github.com/python/typing_extensions/blob/main/LICENSE
+Licence: PSF-2.0 (the Python Software Foundation License)
+
+    A. HISTORY OF THE SOFTWARE
+
+tzdata 2026.6
+https://github.com/python/tzdata/blob/master/LICENSE
+Licence: Apache-2.0
+
+    Apache Software License 2.0
+
+    Copyright (c) 2020, Paul Ganssle (Google)
+    Copyright (c) 2026, Stan Ulbrych
+
+--------------------------------------------------------------------------------
+Tools used to build and test, not distributed with the package
+
+Each licence below was read from the licence file in that version's wheel on PyPI, read
+2026-12-13, and each address is the project's own licence file.
+
+hatchling (build backend) 1.33.0
+https://github.com/pypa/hatch/blob/master/backend/LICENSE.txt
+Licence: MIT
+
+    Copyright (c) 2021-present Ofek Lev <oss@ofek.dev>
+
+pytest 9.2.0
+https://github.com/pytest-dev/pytest/blob/main/LICENSE
+Licence: MIT
+
+    Copyright (c) 2004 Holger Krekel and others
+
+hypothesis 6.173.2
+https://github.com/HypothesisWorks/hypothesis/blob/master/LICENSE.txt
+Licence: MPL-2.0
+
+    Copyright (c) 2013, David R. MacIver
+
+    All code in this repository except where explicitly noted otherwise is released
+    under the Mozilla Public License v 2.0. You can obtain a copy at https://mozilla.org/MPL/2.0/.
+
+mypy 2.4.1
+https://github.com/python/mypy/blob/master/LICENSE
+Licence: MIT
+
+    Mypy (and mypyc) are licensed under the terms of the MIT license, reproduced below.
+
+    Copyright (c) 2012-2023 Jukka Lehtosalo and contributors
+    Copyright (c) 2015-2023 Dropbox, Inc.
+
+ruff 0.17.7
+https://github.com/astral-sh/ruff/blob/main/LICENSE
+Licence: MIT
+
+    Copyright (c) 2022 Charles Marsh
+    Copyright (c) 2025-2026 Astral Software Inc.
+    Copyright (c) 2026 OpenAI

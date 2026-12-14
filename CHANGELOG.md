@@ -86,3 +86,11 @@ All notable changes to Poisson Repairs are written here. The format follows
   is refused inside a git checkout.
 - `poisson_repairs.dashboard`: `load_results`, `load_private`, `render` and `write` as calls;
   the records `Results` and `Written`; `DashboardError` and `DASHBOARD_REASONS`; `PRIVATE_LINE`.
+- `NOTICE`: the licence of each dependency, of each package the GitHub Action installs from its
+  lock file, and of each tool that builds and tests the package, with the address of its
+  licence file. It ships in the wheel and the sdist.
+- The README says how to install from a clone, with the `git clone` line, and gives a first run
+  on this repository's own history with `--offline`. It says that the Action installs
+  `poisson-repairs` 0.1.0 from PyPI and adds no line before that release.
+- The sdist holds `action.yml`, `action/` and `NOTICE`, so the suite runs from an unpacked sdist,
+  except the one test that reads the repository's git history.

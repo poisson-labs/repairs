@@ -86,7 +86,7 @@ def test_c8_41_each_familys_key_holds_that_familys_counts_alone() -> None:
 def test_c8_41_no_count_in_the_document_is_a_sum_across_families() -> None:
     doc = r.result(r.mixed_case(), inferred=True)
     # The counts of repairs written at the top of each family, and each family's escapes. (The
-    # counts by class, by node and by period are each held to the engine's own in C8.36's test.)
+    # counts by class, by node and by period are each held to the engine's own in `test_c8_rates.py`.)
     whole: set[int] = set()
     for name in ("labeled", "revert", "confirmed"):
         whole |= {doc[name]["repairing"], doc[name]["repaired"], doc[name]["repaired_in_window"], doc[name]["rate"]["k"]}

@@ -147,7 +147,7 @@ def test_c8_88_a_branch_that_is_not_a_name_is_refused(tmp_path: Path, branch: st
 ORIGINS = [
     "https://github.com/acme/shop",
     "https://github.com/acme/shop.git",
-    "https://someone:s3cr3t-part@github.com/acme/shop.git",
+    "https://someone:placeholder@github.example.com/acme/shop.git",
     "https://token-only@github.example.com/acme/shop",
     "ssh://git@github.com/acme/shop",
     "ssh://git@github.com/acme/shop.git",

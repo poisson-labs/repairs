@@ -50,7 +50,8 @@ def within(name: str, tops: tuple[str, ...]) -> bool:
 
 
 def own_statistics(source: str) -> list[str]:
-    """What a source file holds that C8.38 forbids."""
+    """What in a source file would compute an interval, a test or a quantile of its own: a statistics
+    import, a name from the maths of an interval, or a quantile written as a number."""
     tree = ast.parse(source)
     found = [f"import {name}" for name in imported(tree) if within(name, STATISTICS)]
     for node in ast.walk(tree):
@@ -75,7 +76,7 @@ def own_statistics(source: str) -> list[str]:
 
 
 def provider_words(source: str) -> list[str]:
-    """What a source file holds that C8.44 forbids."""
+    """What in a source file names a model provider: an import of its library, or its name in the text."""
     found = [f"import {name}" for name in imported(ast.parse(source)) if within(name, PROVIDERS)]
     low = source.lower()
     return found + [f"text {word}" for word in PROVIDER_TEXT if word in low]

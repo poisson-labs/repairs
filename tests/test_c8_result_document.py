@@ -60,7 +60,7 @@ def no_releases(given: Any) -> Any:
     return r.rp().Inputs(collected=collected, settings=given.settings, confirmed=given.confirmed, suggestions=given.suggestions)
 
 
-#: Every kind of run C8.47 names: the inputs, whether inference is on, and the results file read.
+#: Every kind of run that writes a result document: the inputs, whether inference is on, and the results file read.
 RUNS: dict[str, Callable[[], tuple[Any, bool, Any]]] = {
     "a full run, as append computes it": lambda: (r.mixed_case(), False, ""),
     "a full run against earlier lines": lambda: (r.mixed_case(), False, a.made_line(head="c0ffee" + "0" * 34, as_of="2024-03-01T00:00:00Z").decode()),
