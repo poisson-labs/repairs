@@ -970,7 +970,7 @@ from poisson_repairs.report import gather, render, report
 
 inputs = gather(".", repo=None, branch=None, github=None)
 made = report(inputs, inferred=False, earlier=None)  # earlier: a results file's text, or None
-print(made.line)     # the result document
+print(made.line)  # the result document
 print(render(made))  # the plain report
 ```
 
@@ -985,7 +985,7 @@ from poisson_repairs.action import DEFAULT_TO, append, init, workflow_text
 
 done = append(".", repo=None, branch=None, github=GitHubAccess(...), to=DEFAULT_TO)
 print(done.head, done.written, done.line)  # the head's line as it is in the file
-init(".", branch="main")                   # Inited(workflow_written=..., config_written=...)
+init(".", branch="main")  # Inited(workflow_written=..., config_written=...)
 ```
 
 `append` refuses with `AppendError`, whose `reason` is one of `APPEND_REASONS`; a refusal of
@@ -1005,7 +1005,7 @@ per subagent file. It asks each record only for the keys of `READ_KEYS`.
 from poisson_repairs.dashboard import load_private, load_results, render, write
 
 results = load_results(text, repo=None, branch=None)  # a results file's text, str or bytes
-page = render(results, by_model=None, cost=None)      # the page, a str
+page = render(results, by_model=None, cost=None)  # the page, a str
 by_model = load_private(document_text, kind="by-model")  # or kind="cost"
 write("results.jsonl", out="repairs.html", by_model=None, cost=None, repo=None, branch=None)
 ```
