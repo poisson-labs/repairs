@@ -8,7 +8,6 @@ tests/test_c8_by_model_table.py
 tests/test_c8_candidates.py
 tests/test_c8_command.py
 tests/test_c8_confirm.py
-tests/test_c8_dashboard_command.py
 tests/test_c8_dashboard_private.py
 tests/test_c8_diff_settings.py
 tests/test_c8_document.py
@@ -30,8 +29,8 @@ tests/test_c8_releases.py
 tests/test_c8_report_call.py
 tests/test_c8_report_command.py
 tests/test_c8_report_committed.py
+tests/test_c8_report_offline.py
 tests/test_c8_report_private.py
-tests/test_c8_report_text.py
 tests/test_c8_result_document.py
 tests/test_c8_reverts.py
 tests/test_c8_rewrites.py
