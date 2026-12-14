@@ -35,10 +35,10 @@ action.yml installs the packages pinned in action/requirements.txt into a virtua
 environment on the runner, then poisson-repairs itself. Apart from poisson-graph and
 poisson-prove above, each is a dependency of Prove or of one of Prove's dependencies;
 none is copied into this repository or the package. Each licence below was read from the
-licence file in that version's wheel on PyPI, read 2026-12-13, and each address is the
+licence file in that version's wheel on PyPI, read 2026-12-14, and each address is the
 project's own licence file.
 
-linkify-it-py 2.2.0
+linkify-it-py 2.2.1
 https://github.com/tsutsu3/linkify-it-py/blob/main/LICENSE
 Licence: MIT
 
@@ -78,7 +78,7 @@ Licence: BSD 3-Clause (the wheel also carries the licence files of the parts it 
     Copyright (c) 2008-2011, AQR Capital Management, LLC, Lambda Foundry, Inc. and PyData Development Team
     Copyright (c) 2011-2026, Open source contributors.
 
-platformdirs 4.14.10
+platformdirs 4.15.0
 https://github.com/tox-dev/platformdirs/blob/main/LICENSE
 Licence: MIT
 
