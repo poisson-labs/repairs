@@ -1,11 +1,12 @@
 # Poisson Repairs
 
+[![PyPI version](https://img.shields.io/pypi/v/poisson-repairs?style=flat-square&color=3B5BDB)](https://pypi.org/project/poisson-repairs/) [![Python versions](https://img.shields.io/pypi/pyversions/poisson-repairs?style=flat-square&color=3B5BDB)](https://pypi.org/project/poisson-repairs/) [![Licence: MIT](https://img.shields.io/pypi/l/poisson-repairs?style=flat-square&color=3B5BDB)](https://github.com/poisson-labs/repairs/blob/main/LICENSE)
+
 Which changes to a repository later needed a repair, read from its own history.
 
-Poisson Repairs is pre-release: `poisson-repairs` is not on PyPI yet, so it is installed from a
-clone of this repository, as below. It holds five parts: the collectors,
-which read one branch of a git repository, and its pull requests on GitHub, into a landings
-document that Poisson Graph's engine reads; the report, which turns that document into defect
+Poisson Repairs holds five parts: the collectors, which read one branch of a git repository, and
+its pull requests on GitHub, into a landings document that Poisson Graph's engine reads; the
+report, which turns that document into defect
 rates with their intervals; the results file with its GitHub Action, which keep one line of
 those numbers for every head of the branch, in the repository itself; the local view, which
 ties landings to the coding sessions that wrote them and never leaves the machine it runs on;
@@ -42,17 +43,16 @@ and the dashboard, one HTML page drawn from the results file.
 
 ## Install
 
-`poisson-repairs` is not on PyPI yet. Install it from a clone of this repository:
-
-    git clone https://github.com/poisson-labs/repairs.git && cd repairs
     python3 -m venv .venv && source .venv/bin/activate
-    pip install -e .
+    pip install poisson-repairs
 
 ## A first run
 
-This reads the history of the clone you just made, with git alone, and prints its report. It
-needs the install above and nothing else: no token and no connection.
+This reads the history of a git checkout, with git alone, and prints its report. It needs the
+install above and nothing else: no token and no connection. Run it in a checkout of your own,
+or in a clone of this repository:
 
+    git clone https://github.com/poisson-labs/repairs.git && cd repairs
     poisson-repairs collect --offline --out ../landings.json
     poisson-repairs report --offline
 
@@ -554,8 +554,7 @@ writes two files at the top of the working tree and commits nothing:
 refused). Its name must be 1 to 200 ASCII letters, digits, `.`, `_`, `-` and `/`, so it is
 written into the workflow in single quotes with nothing to escape. `init` reads nothing of
 GitHub and runs no git command but `rev-parse` and `symbolic-ref`. It prints one line per file.
-Commit both files on the measured branch to start the Action, once `poisson-repairs` 0.1.0 is
-on PyPI (below).
+Commit both files on the measured branch to start the Action.
 
 **The workflow** runs on `push` to the measured branch only, so on every merge, and on no other
 event: not on a pull request, not on a push to any other branch, the results branch included.
@@ -583,10 +582,10 @@ from `action/requirements.txt`, each pinned to one version with its hashes, with
 quoted shell variable; no command holds an expression an input could be read in. When `append`
 refuses, the job fails and nothing was written.
 
-**Before 0.1.0 is on PyPI.** The version the Action installs is `poisson-repairs==0.1.0`, from
-PyPI, and 0.1.0 is not released yet. Until it is, the Action's install step fails, so the
-workflow that `init` writes adds no line. Run `append` locally in the meantime, as shown at the
-end of this section.
+**The version it installs.** The Action installs `poisson-repairs==0.1.0` from PyPI, the first
+release, so the workflow that `init` writes runs from 0.1.0 on. The workflow names the Action by
+one commit, and that commit names the version: a repository stays on 0.1.0 until its workflow
+names a later commit.
 
 **What it never does.** It sends nothing to Poisson Labs and has no setting that would: no
 telemetry, no version check. It contacts PyPI to install, GitHub's API for the repository it
@@ -594,7 +593,7 @@ runs in (GET only), and that repository's own `origin`, with `git fetch` and `gi
 the results branch. It never pushes to the measured branch, never forces a push, never opens a
 pull request, an issue or a comment, and never writes a file outside the results branch.
 
-Without Actions, or before 0.1.0 is on PyPI, the same runs locally:
+Without Actions, the same runs locally:
 `poisson-repairs append --to file:<path>` with a token in `GITHUB_TOKEN`, or `report`.
 
 ## The local view: `sessions collect`, `records collect`, `by-model` and `cost`
@@ -1018,6 +1017,7 @@ command as a call and returns `Written(lines=..., private=...)`. A refused run r
 
 ## Development
 
+    git clone https://github.com/poisson-labs/repairs.git && cd repairs
     python3 -m venv .venv && source .venv/bin/activate
     pip install -e ".[dev]"
     ruff check .

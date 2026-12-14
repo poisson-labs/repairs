@@ -6,6 +6,12 @@ All notable changes to Poisson Repairs are written here. The format follows
 
 ## Unreleased
 
+## 0.1.0 — 2026-12-14
+
+The first release.
+
+Tested with: poisson-graph 0.1.2, poisson-prove 0.7.1, Python 3.11–3.14, git 2.24.0 to 2.56.1.
+
 ### Added
 
 - `poisson-repairs collect`: reads one branch of a git checkout, and its pull requests from
@@ -22,7 +28,8 @@ All notable changes to Poisson Repairs are written here. The format follows
   change against the period before it, with one of four words (`lower`, `higher`, `no significant
   change`, `too small to tell`); and the rates by class and by part of the system. `--json`
   prints the result document, `poisson-repairs.result/1`, on one line in its place. `--inferred`
-  adds the range from code alone. `--results <file>` reads the earlier lines of a results file,
+  adds the range from code alone, under a sentence that says what that rule found the one time
+  it was compared with labeled repairs. `--results <file>` reads the earlier lines of a results file,
   which say which links are new and when a process change was first declared.
 - `[report]` (`window_days`, `min_lines`) and `[[process_change]]` (`name`, `at`) in
   `.poisson/repairs.toml`, read as committed at the head of the branch.
@@ -48,7 +55,8 @@ All notable changes to Poisson Repairs are written here. The format follows
 - `action.yml`: a composite GitHub Action that sets up Python 3.12, installs the hashed lock
   in `action/requirements.txt` and then `poisson-repairs` at one version, and runs `append`.
   The workflow `init` writes grants `contents: write`, `pull-requests: read` and `issues:
-  read`, and names every action by a full commit id.
+  read`, and names every action by a full commit id. The Action installs `poisson-repairs`
+  0.1.0, so the workflow runs from this release on.
 - `poisson_repairs.action`: `append`, `init` and `workflow_text` as calls; the records
   `Appended` and `Inited`; `AppendError` and `APPEND_REASONS`; `DEFAULT_TO`, `WORKFLOW_PATH`,
   `CONFIG_PATH` and `ACTION_COMMIT`.
@@ -89,8 +97,9 @@ All notable changes to Poisson Repairs are written here. The format follows
 - `NOTICE`: the licence of each dependency, of each package the GitHub Action installs from its
   lock file, and of each tool that builds and tests the package, with the address of its
   licence file. It ships in the wheel and the sdist.
-- The README says how to install from a clone, with the `git clone` line, and gives a first run
-  on this repository's own history with `--offline`. It says that the Action installs
-  `poisson-repairs` 0.1.0 from PyPI and adds no line before that release.
+- The README gives a first run on a repository's own history with `--offline`, which needs no
+  token and no connection.
 - The sdist holds `action.yml`, `action/` and `NOTICE`, so the suite runs from an unpacked sdist,
   except the one test that reads the repository's git history.
+- `.github/workflows/release.yml`: a signed tag publishes to TestPyPI, and the same files go to
+  PyPI when the workflow is started by hand on the tag, both by trusted publishing.
