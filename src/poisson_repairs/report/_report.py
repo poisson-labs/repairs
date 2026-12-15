@@ -116,6 +116,10 @@ class _Build:
         self.landings = self.source.landings
         self.window = inputs.settings.window_days
         self.read = inputs.collected.github == "read"
+        # A Repairs line is read from a pull request's description alone. With GitHub read and
+        # no landing tied to a pull request, none could have been seen: every labeled value is
+        # withheld, as it is when GitHub was not read, and never written as a zero.
+        self.labeled = self.read and any(landing.pr is not None for landing in self.landings)
         self.as_of = max(landing.at for landing in self.landings)
 
     # --- the engine's counts ---------------------------------------------------------------------
@@ -223,21 +227,21 @@ class _Build:
         families: dict[str, Document | None] = {}
         for name in OWN_FAMILIES:
             families[name] = self.family(name, overall.get((name, "all")))
-        if not self.read:
+        if not self.labeled:
             families["labeled"] = None
 
         escapes: dict[str, Document | None] = {}
         held_by: dict[tuple[str, str, str], str] = {}
         for basis in (*OWN_FAMILIES, "inferred"):
             escapes[basis] = self.escapes(basis, held_by)
-        if not self.read:
+        if not self.labeled:
             escapes["labeled"] = None
         if not self.inferred:
             escapes["inferred"] = None
 
         periods: list[Document] | None = None
         comparisons: list[Document] | None = None
-        if self.read:
+        if self.labeled:
             periods, comparisons = self.periods()
 
         return {
@@ -264,7 +268,7 @@ class _Build:
             "confirmed": families["confirmed"],
             "inferred": self.inferred_range(overall),
             "escapes": escapes,
-            "curve": self.curve(whole) if self.read else None,
+            "curve": self.curve(whole) if self.labeled else None,
             "periods": periods,
             "comparisons": comparisons,
             "by_class": self.by_group(self.tallies("class"), list(d.CLASSES)),
@@ -348,7 +352,7 @@ class _Build:
     def by_group(self, found: dict[tuple[str, str], d.Tally], groups: list[str]) -> Document:
         return {
             group: {
-                "labeled": self.rate(found.get(("labeled", group))) if self.read else None,
+                "labeled": self.rate(found.get(("labeled", group))) if self.labeled else None,
                 "revert": self.rate(found.get(("revert", group))),
             }
             for group in groups

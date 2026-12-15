@@ -134,6 +134,11 @@ CONFIG = (
     "must be UTF-8 TOML; [paths] takes ignore, tests_ci and docs, each a list of patterns; "
     "[releases] takes tag, a regular expression."
 )
+CONFIG_TABLES = (
+    "the settings file .poisson/repairs.toml at the head holds a key or a table at its top "
+    "level that no command reads; its tables are [paths], [releases], [report] and "
+    "[[process_change]]."
+)
 API_URL = (
     "the GitHub API address (GITHUB_API_URL) must be https://, or http:// to 127.0.0.1, ::1 or "
     "localhost, with no user, password, query or fragment."

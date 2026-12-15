@@ -18,8 +18,10 @@ tests/test_c8_github_requests.py
 tests/test_c8_github_text.py
 tests/test_c8_github_whole.py
 tests/test_c8_init.py
+tests/test_c8_init_results_branch.py
 tests/test_c8_landings.py
 tests/test_c8_local_out.py
+tests/test_c8_no_pull_request_command.py
 tests/test_c8_nodes.py
 tests/test_c8_offline.py
 tests/test_c8_paths_skipped.py
@@ -35,4 +37,5 @@ tests/test_c8_result_document.py
 tests/test_c8_reverts.py
 tests/test_c8_rewrites.py
 tests/test_c8_roots_bytes.py
+tests/test_c8_settings_tables.py
 tests/test_c8_workflow.py

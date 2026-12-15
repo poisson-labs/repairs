@@ -8,7 +8,7 @@ from typing import Any
 
 import repairs_dashboard as db
 
-S4 = "Compared once with labeled repairs (the lab's repos, 2026-12-11): it found 4 of 31."
+S4 = "Compared once with labeled repairs (Poisson Labs' own repos, 2026-12-11): it found 4 of 31."
 S5 = "The same-lines rule cannot see a repair that only adds lines, a repair in a file its target did not touch, or a repair whose title has no fix word."
 D5 = "The range runs from the low rate's interval to the high rate's. It is not a bound on the true rate: the same-lines rule misses repairs it cannot see."
 D6 = "The latest results line was computed with inference off."

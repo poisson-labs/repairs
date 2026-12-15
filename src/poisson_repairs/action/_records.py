@@ -125,6 +125,10 @@ BRANCH_RULE = (
     "the branch is not one init writes into the workflow: its name must be 1 to 200 letters, "
     "digits, dots, underscores, hyphens or slashes."
 )
+BRANCH_IS_RESULTS = (
+    "the branch to measure is the branch the results are kept on, which append never measures; "
+    "nothing was written. Pass --branch the branch whose changes are measured."
+)
 BRANCH_DETACHED = "the checkout is on no branch (a detached head); pass --branch with its name."
 INIT_NO_TREE = (
     "the checkout folder is not inside a git repository with a working tree; nothing was written."

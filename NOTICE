@@ -32,9 +32,10 @@ https://github.com/poisson-labs/prove/blob/main/NOTICE
 What the GitHub Action installs on a runner
 
 action.yml installs the packages pinned in action/requirements.txt into a virtual
-environment on the runner, then poisson-repairs itself. Apart from poisson-graph and
-poisson-prove above, each is a dependency of Prove or of one of Prove's dependencies;
-none is copied into this repository or the package. Each licence below was read from the
+environment on the runner, then poisson-repairs itself. Two of them are the dependencies
+above, pinned at poisson-graph 0.1.2 and poisson-prove 0.7.1, both MIT. Each of the others
+is a dependency of Prove or of one of Prove's dependencies; none is copied into this
+repository or the package. Each licence below was read from the
 licence file in that version's wheel on PyPI, read 2026-12-14, and each address is the
 project's own licence file.
 
@@ -99,10 +100,20 @@ Licence: BSD 2-Clause
 
 python-dateutil 4.0.0
 https://github.com/dateutil/dateutil/blob/master/LICENSE
-Licence: BSD 3-Clause
+Licence: Apache-2.0 and BSD 3-Clause. The licence file holds both: Apache-2.0 for
+contributions after 2017-12-01 and for contributions that were re-licensed, and BSD
+3-Clause for all code, "even that also covered by Apache 2.0".
 
+    Apache-2.0:
     Copyright 2017- Paul Ganssle <paul@ganssle.io>
     Copyright 2017- dateutil contributors (see AUTHORS file)
+
+    BSD 3-Clause:
+    Copyright (c) 2003-2011 - Gustavo Niemeyer <gustavo@niemeyer.net>
+    Copyright (c) 2012-2014 - Tomi Pieviläinen <tomi.pievilainen@iki.fi>
+    Copyright (c) 2014-2016 - Yaron de Leeuw <me@jarondl.net>
+    Copyright (c) 2015-     - Paul Ganssle <paul@ganssle.io>
+    Copyright (c) 2015-     - dateutil contributors (see AUTHORS file)
 
 rich 15.0.0
 https://github.com/Textualize/rich/blob/master/LICENSE
@@ -144,10 +155,24 @@ Licence: Apache-2.0
     Copyright (c) 2026, Stan Ulbrych
 
 --------------------------------------------------------------------------------
-Tools used to build and test, not distributed with the package
+Tools used to build, check and test, not distributed with the package
 
 Each licence below was read from the licence file in that version's wheel on PyPI, read
-2026-12-13, and each address is the project's own licence file.
+2026-12-13 (build and twine: 2026-12-14), and each address is the project's own licence
+file.
+
+build (builds the sdist and the wheel) 1.6.1
+https://github.com/pypa/build/blob/main/LICENSE
+Licence: MIT
+
+    Copyright © 2019 Filipe Laíns <filipe.lains@gmail.com>
+
+twine (checks the built files' metadata) 7.0.0
+https://github.com/pypa/twine/blob/main/LICENSE
+Licence: Apache-2.0
+
+    Apache License
+    Version 2.0, January 2004
 
 hatchling (build backend) 1.33.0
 https://github.com/pypa/hatch/blob/master/backend/LICENSE.txt

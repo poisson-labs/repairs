@@ -7,26 +7,32 @@
 # approval.
 #
 # On the tag (push):
-# - check: the ref is a tag GitHub verified as signed; the tag is pyproject.toml's version, and
-#   the CHANGELOG has a dated entry for it.
+# - check: the ref is a tag GitHub verified as signed, and that signed tag names the very commit
+#   this run builds; the tag is pyproject.toml's version, and the CHANGELOG has a dated entry
+#   for it.
 # - build: the sdist and the wheel, once, from the tagged tree (`git archive`, never the
 #   checkout); twine's metadata check. Kept as the artifact `dist`, which every later job uses.
-# - suite: the suite as CI runs it (.github/workflows/ci.yml), on the tagged commit with its
-#   whole history, on Linux with Python 3.11 to 3.14 and on macOS with 3.11 and 3.14; ruff and
-#   mypy once.
+# - suite: the whole test suite on the tagged commit with its whole history, on Linux with
+#   Python 3.11 to 3.14 and on macOS with 3.11 and 3.14, against the newest poisson-graph and
+#   poisson-prove; ruff and mypy once. CI's other jobs (.github/workflows/ci.yml) do not run
+#   here: the lowest allowed versions of the two dependencies (floors), the old gits (old-git)
+#   and the list of test files that start git ran on the pull request that made this commit
+#   and on its push to main.
 # - clean-install: the built wheel installed into a fresh environment outside the checkout, on
-#   3.11 and 3.14, with `--version`, `--help` and every command's `--help` run from an empty
-#   folder.
+#   3.11 and 3.14, with `--version`, `--help`, every command's `--help`, an import of every
+#   public module and a read of the result schema run from an empty folder.
 # - testpypi: uploads `dist` to TestPyPI by trusted publishing, in the environment `testpypi`.
 # - testpypi-check: TestPyPI serves those files byte for byte, and the wheel it serves, installed
-#   into a fresh environment with its dependencies from PyPI, runs its version and help commands.
+#   into a fresh environment with its dependencies from PyPI, runs the same commands.
 # By hand on the tag (workflow_dispatch, version typed in):
 # - check, as above, and the version typed is the tag's.
-# - pypi-ready: the run on this tag's push has a successful testpypi-check; otherwise it fails.
-# - pypi: uploads that run's `dist`, the files build made, to PyPI by trusted publishing, in the
-#   environment `pypi`.
-# - pypi-check: `poisson-repairs==<version>` installed from PyPI on 3.11 and 3.14 runs its version
-#   and help commands.
+# - pypi-ready: the newest run on this tag's push, and no older one, has a successful
+#   testpypi-check; otherwise it fails.
+# - pypi: takes that run's `dist`, the files build made, holds each to the file TestPyPI serves
+#   for this version, byte for byte, and only then uploads them to PyPI by trusted publishing,
+#   in the environment `pypi`.
+# - pypi-check: `poisson-repairs==<version>` installed from PyPI on 3.11 and 3.14 runs the same
+#   commands.
 #
 # Only testpypi and pypi may ask for an OIDC token. No password or API token is stored anywhere.
 # Every action is pinned to a full commit SHA, with its release beside it.
@@ -54,7 +60,8 @@ env:
   TWINE_VERSION: "7.0.0"
   PIP_DISABLE_PIP_VERSION_CHECK: "1"
   # Run from an empty folder with the fresh environment first on PATH: the version line, the
-  # help, and every command's help.
+  # help, every command's help, an import of every public module (the names written here must
+  # be all of them) and a read of the result schema the package ships.
   RUN_EVERY_COMMAND: |
     set -euo pipefail
     test "$(poisson-repairs --version)" = "poisson-repairs $VERSION"
@@ -71,7 +78,35 @@ env:
     poisson-repairs by-model --help
     poisson-repairs cost --help
     poisson-repairs dashboard --help
-    python -c "import poisson_repairs"
+    python - <<'PY'
+    import importlib, json, pkgutil, sys
+    from importlib import resources
+    import poisson_repairs
+
+    named = [
+        "poisson_repairs.action",
+        "poisson_repairs.bymodel",
+        "poisson_repairs.cli",
+        "poisson_repairs.collect",
+        "poisson_repairs.cost",
+        "poisson_repairs.dashboard",
+        "poisson_repairs.records",
+        "poisson_repairs.report",
+        "poisson_repairs.sessions",
+    ]
+    for name in named:
+        importlib.import_module(name)
+        print(f"imported {name}")
+    found = sorted(
+        info.name
+        for info in pkgutil.walk_packages(poisson_repairs.__path__, "poisson_repairs.")
+        if not any(part.startswith("_") for part in info.name.split("."))
+    )
+    if found != named:
+        sys.exit(f"::error::the installed package's public modules are {found}, and this step imports {named}")
+    json.loads(resources.files("poisson_repairs").joinpath("schemas/result-1.schema.json").read_text())
+    print("read schemas/result-1.schema.json")
+    PY
 
 jobs:
   check:
@@ -84,7 +119,7 @@ jobs:
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
         with:
           python-version: "3.13"
-      - name: Run on a tag GitHub verified as signed
+      - name: Run on a tag GitHub verified as signed, which names the commit this run builds
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -100,6 +135,17 @@ jobs:
           if [ "${verified%% *}" != true ]; then
             echo "::error::GitHub does not verify the signature on $GITHUB_REF_NAME ($verified)"; exit 1
           fi
+          # The signed tag object must name a commit, and that commit must be the one this run
+          # checked out and builds: a tag moved since this run started, or a signed tag wrapped
+          # around another tag, is refused.
+          names=$(gh api "repos/$GITHUB_REPOSITORY/git/tags/${ref#* }" --jq '.object.type + " " + .object.sha')
+          if [ "$names" != "commit $GITHUB_SHA" ]; then
+            echo "::error::the signed tag $GITHUB_REF_NAME names $names; this run builds commit $GITHUB_SHA"; exit 1
+          fi
+          if [ "$(git rev-parse HEAD)" != "$GITHUB_SHA" ]; then
+            echo "::error::the checkout is at $(git rev-parse HEAD); this run is for $GITHUB_SHA"; exit 1
+          fi
+          echo "tag $GITHUB_REF_NAME names commit $GITHUB_SHA, the commit checked out"
       - name: By hand, the version typed is the tag's
         if: github.event_name == 'workflow_dispatch'
         env:
@@ -152,7 +198,8 @@ jobs:
           retention-days: 90
           if-no-files-found: error
 
-  # The suite as CI runs it (.github/workflows/ci.yml), on the tagged commit.
+  # CI's suite job (.github/workflows/ci.yml), on the tagged commit. CI's floors and old-git jobs
+  # are not repeated here; they ran on the pull request and on the push to main.
   suite:
     name: suite (${{ matrix.os }}, ${{ matrix.python }})
     if: github.event_name == 'push'
@@ -315,18 +362,21 @@ jobs:
       run-id: ${{ steps.run.outputs.id }}
     steps:
       - id: run
-        name: The run on this tag's push has a successful testpypi-check
+        name: The newest run on this tag's push has a successful testpypi-check
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          id=""
-          for run in $(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/release.yml/runs?event=push&head_sha=$GITHUB_SHA&per_page=20" --jq '.workflow_runs[].id'); do
-            ok=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run/jobs?filter=latest&per_page=100" \
-              --jq '[.jobs[] | select(.name == "testpypi-check" and .conclusion == "success")] | length')
-            if [ "$ok" -gt 0 ]; then id="$run"; break; fi
-          done
+          # Only the newest push run for this tag and this commit counts. An older run that
+          # passed is never taken in place of a newer one that did not.
+          id=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/release.yml/runs?event=push&head_sha=$GITHUB_SHA&per_page=100" \
+            --jq "[.workflow_runs[] | select(.head_branch == \"$GITHUB_REF_NAME\")] | sort_by(.run_number) | last | .id // empty")
           if [ -z "$id" ]; then
-            echo "::error::no release run on the push of $GITHUB_REF_NAME ($GITHUB_SHA) has a successful testpypi-check; PyPI waits for one"; exit 1
+            echo "::error::no release run on the push of $GITHUB_REF_NAME ($GITHUB_SHA) was found; PyPI waits for one"; exit 1
+          fi
+          ok=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$id/jobs?filter=latest&per_page=100" \
+            --jq '[.jobs[] | select(.name == "testpypi-check" and .conclusion == "success")] | length')
+          if [ "$ok" -lt 1 ]; then
+            echo "::error::the newest release run on the push of $GITHUB_REF_NAME ($GITHUB_SHA), run $id, has no successful testpypi-check; PyPI waits for one"; exit 1
           fi
           echo "id=$id" >> "$GITHUB_OUTPUT"
           echo "the tag's run: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$id" | tee -a "$GITHUB_STEP_SUMMARY"
@@ -349,8 +399,34 @@ jobs:
           path: dist/
           run-id: ${{ needs.pypi-ready.outputs.run-id }}
           github-token: ${{ github.token }}
-      - name: The files PyPI gets
-        run: sha256sum dist/* | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: The files PyPI gets are the files TestPyPI serves for this version, byte for byte
+        run: |
+          export VERSION="${GITHUB_REF_NAME#v}"
+          mkdir "$RUNNER_TEMP/from-test"
+          python3 - <<'PY'
+          import json, os, sys, urllib.request
+          from pathlib import Path
+
+          version = os.environ["VERSION"]
+          built = sorted(p.name for p in Path("dist").iterdir())
+          into = Path(os.environ["RUNNER_TEMP"]) / "from-test"
+          with urllib.request.urlopen(f"https://test.pypi.org/pypi/poisson-repairs/{version}/json") as answer:
+              listed = json.load(answer)["urls"]
+          served = sorted(item["filename"] for item in listed)
+          if served != built:
+              sys.exit(f"::error::TestPyPI lists {served} for poisson-repairs {version}; this run would upload {built}")
+          for item in listed:
+              with urllib.request.urlopen(item["url"]) as answer:
+                  (into / item["filename"]).write_bytes(answer.read())
+              print(f"fetched {item['filename']}")
+          PY
+          for file in dist/*; do
+            if ! cmp "$file" "$RUNNER_TEMP/from-test/$(basename "$file")"; then
+              echo "::error::$(basename "$file") is not the file TestPyPI serves; nothing is uploaded"; exit 1
+            fi
+            echo "byte for byte with TestPyPI: $(basename "$file")" | tee -a "$GITHUB_STEP_SUMMARY"
+          done
+          sha256sum dist/* | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Publish to PyPI
         uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086  # v1.14.3
 

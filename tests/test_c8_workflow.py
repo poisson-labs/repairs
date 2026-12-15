@@ -309,7 +309,8 @@ def test_c8_118_the_lock_pins_versions_the_package_accepts() -> None:
         return tuple(int(part) for part in re.findall(r"\d+", text)[:3])
 
     assert (0, 1, 2) <= number(pins["poisson-graph"]) < (0, 3)
-    assert number(pins["poisson-prove"]) >= (0, 6, 0)
+    floor = next(re.search(r">=\s*([0-9][0-9.]*)", one).group(1) for one in wanted if one.startswith("poisson-prove"))
+    assert number(pins["poisson-prove"]) >= number(floor) >= (0, 7, 1)
 
 
 # --- C8.118: the action's commit, and the hosts ----------------------------------------------------------
