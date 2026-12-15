@@ -1,11 +1,12 @@
 # Poisson Repairs
 
+[![PyPI version](https://img.shields.io/pypi/v/poisson-repairs?style=flat-square&color=3B5BDB)](https://pypi.org/project/poisson-repairs/) [![Python versions](https://img.shields.io/pypi/pyversions/poisson-repairs?style=flat-square&color=3B5BDB)](https://pypi.org/project/poisson-repairs/) [![Licence: MIT](https://img.shields.io/pypi/l/poisson-repairs?style=flat-square&color=3B5BDB)](https://github.com/poisson-labs/repairs/blob/main/LICENSE)
+
 Which changes to a repository later needed a repair, read from its own history.
 
-Poisson Repairs is pre-release: `poisson-repairs` is not on PyPI yet, so it is installed from a
-clone of this repository, as below. It holds five parts: the collectors,
-which read one branch of a git repository, and its pull requests on GitHub, into a landings
-document that Poisson Graph's engine reads; the report, which turns that document into defect
+Poisson Repairs holds five parts: the collectors, which read one branch of a git repository, and
+its pull requests on GitHub, into a landings document that Poisson Graph's engine reads; the
+report, which turns that document into defect
 rates with their intervals; the results file with its GitHub Action, which keep one line of
 those numbers for every head of the branch, in the repository itself; the local view, which
 ties landings to the coding sessions that wrote them and never leaves the machine it runs on;
@@ -25,15 +26,20 @@ and the dashboard, one HTML page drawn from the results file.
 | `cost` | prints what each shipped release cost in sessions, at list prices |
 | `dashboard` | writes one HTML page of a results file, with no script and nothing loaded |
 
-- Python 3.11 to 3.14, and git 2.24 or newer on the path. Tested on macOS and Linux. MIT
-  licensed.
+`python -m poisson_repairs` is the same command as `poisson-repairs`.
+
+- Python 3.11 or newer, tested on 3.11 to 3.14, and git 2.24 or newer on the path. Tested on
+  macOS and Linux. MIT licensed.
 - Two dependencies: `poisson-graph` (0.1.2 or newer, below 0.3), whose engine reads the landings
-  document, links repairs and counts them; and `poisson-prove` (0.6.0 or newer), which computes
+  document, links repairs and counts them; and `poisson-prove` (0.7.1 or newer), which computes
   every interval, p-value and detection limit a report holds. This package computes none of its
   own.
-- It never writes to the repository's index, its working tree's tracked files or its local
-  branches. The files it writes in a working tree are the ones `confirm` and `init` are asked to
-  write; `append --to branch:` writes only to a branch of `origin`, through `git push`.
+- It never writes to the repository's index or its local branches, and it commits nothing. In
+  a working tree it writes only the files it is asked to: `confirm` appends to
+  `.poisson/repairs/confirmed.jsonl`, which is a tracked file once you have committed it; `init`
+  writes its two files; and `collect --out`, `append --to file:` and `dashboard --out` write the
+  path you name, inside a checkout or not. `append --to branch:` writes only to a branch of
+  `origin`, through `git push`.
 - It opens a connection only to read GitHub's API, with GET only, and only without `--offline`.
   `append --to branch:` also runs `git ls-remote`, `git fetch` and `git push` against the
   repository's own `origin`. `confirm` and `init` never read GitHub. The four local commands
@@ -42,17 +48,16 @@ and the dashboard, one HTML page drawn from the results file.
 
 ## Install
 
-`poisson-repairs` is not on PyPI yet. Install it from a clone of this repository:
-
-    git clone https://github.com/poisson-labs/repairs.git && cd repairs
     python3 -m venv .venv && source .venv/bin/activate
-    pip install -e .
+    pip install poisson-repairs
 
 ## A first run
 
-This reads the history of the clone you just made, with git alone, and prints its report. It
-needs the install above and nothing else: no token and no connection.
+This reads the history of a git checkout, with git alone, and prints its report. It needs the
+install above and nothing else: no token and no connection. Run it in a checkout of your own,
+or in a clone of this repository:
 
+    git clone https://github.com/poisson-labs/repairs.git && cd repairs
     poisson-repairs collect --offline --out ../landings.json
     poisson-repairs report --offline
 
@@ -186,10 +191,32 @@ On standard output it prints one line, a `poisson-repairs.collect/1` object:
 
     {"branch": "main", "github": "read", "head": "e575...", "landings": 5, "near_misses": 1, "releases": 2, "repo": "acme/shop", "schema": "poisson-repairs.collect/1", "skipped_files": 1, "tags_skipped": 1, "with_pr": 3}
 
-`near_misses` counts lines in the merged pull requests' bodies that look like a `Repairs` line
-but are not one (`repairs #3`, `Repairs: #2`). `skipped_files` counts changed files whose lines
-were not read because they are binary or over 1 MiB. `tags_skipped` counts tags that look like a
-release but hold no landing of the branch.
+`with_pr` counts the landings tied to a merged pull request. `near_misses` counts lines in the
+merged pull requests' bodies that look like a `Repairs` line but are not one (`repairs #3`,
+`Repairs: #2`). `skipped_files` counts changed files whose lines were not read because they are
+binary or over 1 MiB. `tags_skipped` counts tags that look like a release but hold no landing of
+the branch.
+
+### Histories it refuses, and one it reads in part
+
+Three histories are refused, each with its own sentence, by every command that reads the branch:
+
+- **A shallow clone.** Part of the history gives wrong rewrites. Fetch the whole history; with
+  `actions/checkout`, set `fetch-depth: 0`.
+- **A SHA-256 repository.** This version reads repositories whose ids are 40 hex characters
+  (SHA-1) only.
+- **Commit times that run backwards.** A landing dated more than one day before an earlier
+  landing of the branch, or whose time cannot be read: every count is as of the latest landing,
+  so such a branch cannot be measured.
+
+**A repository with more than one root** is read, along the first-parent line alone. Branches
+that share no history with the measured branch (a results branch, a pages branch) are not
+read, and a release tag on one is counted in `tags_skipped`. When a second root was merged into
+the measured branch (`git merge --allow-unrelated-histories`), all of the history it brought is
+one landing, the merge: none of its earlier commits is a landing, a pull request merged there
+before the merge is tied to no landing (a later `Repairs #N` that names it is unresolved,
+`not_on_branch`), a release tag on it is counted in `tags_skipped`, and lines it brought are
+the merge's lines when a later landing rewrites them.
 
 ### Exit codes
 
@@ -226,7 +253,7 @@ kinds of evidence for one, and each is counted on its own:
 
 | kind | the evidence |
 |---|---|
-| labeled | a `Repairs #N` line in the later landing's pull request |
+| labeled | a `Repairs #N` line in the description of the later landing's pull request on GitHub; a commit message is never read for one |
 | revert | git's own `This reverts commit` line |
 | confirmed | a pair a person recorded with `confirm` and committed |
 | inferred | a landing with a fix word in its title that rewrote lines of the earlier one (`--inferred` only) |
@@ -269,7 +296,12 @@ at = 2026-12-10T00:00:00Z
 | `[[process_change]] name` | required | 1 to 80 printable characters with no space at either end; not `baseline`; no two changes share one |
 | `[[process_change]] at` | required | a date-time with an offset; each later than the one before it in the file |
 
-At most 50 process changes. A key that is not in this table is refused. With changes declared
+At most 50 process changes. A key that is not in this table is refused. So is anything at the
+top level of the file that is not one of its four tables, `[paths]`, `[releases]`, `[report]`
+and `[[process_change]]`: a misspelled table (`[reports]`), or `window_days` written above
+`[report]`, is refused by every command that reads the branch, never passed over with the
+default left in force. `[prices]` is refused there too: the price table is not kept in this
+file (see `cost`). With changes declared
 there is one more **period** than changes: `baseline`, then one named for each change. A landing
 belongs to the last period that had started when it landed; a landing repaired by a landing of a
 later period still counts in its own.
@@ -331,7 +363,7 @@ The blocks, in order. One marked "when" is left out otherwise.
 | `Confirmed links` | the same for confirmed pairs |
 | `Inferred from code alone` | when `--inferred` is given: the low and high rates and the range |
 | `Escapes` | one line per kind of evidence, with the releases that held an unrepaired landing or shipped its repair |
-| `Share repaired by day` | the labeled curve at days 7 and 14 and at the window |
+| `Share repaired by day` | the labeled curve at days 7 and 14 and at the window, each only once a landing has been on the branch that long; on a branch younger than 7 days, the one day the curve reaches |
 | `Periods` | when a process change is declared: each period's rate, and each comparison |
 | `By class` | the labeled and revert rates of product, tests and CI, and docs |
 | `By part of the system` | when a landing belongs to a part named in `poisson.toml`: the same per part |
@@ -342,11 +374,15 @@ These sentences are fixed text, with the window's own number:
 
 - `No change is 30 days old yet, so there is no rate.` in place of a rate with no matured
   landing. A rate of 0 of 0 is never printed.
-- `Labeled repairs were not read: this run did not read GitHub.` and `No labeled number is given.
-  A rate of zero would be wrong: with no pull request read, no Repairs line was seen.`
-- `Not yet compared with labeled repairs.` and `The same-lines rule cannot see a repair that only
-  adds lines, a repair in a file its target did not touch, or a repair whose title has no fix
-  word.` under the inferred heading.
+- `Labeled repairs were not read: this run did not read GitHub.`, or with GitHub read `Labeled
+  repairs were not read: no change on this branch is tied to a pull request.`, and after either
+  `No labeled number is given. A rate of zero would be wrong: with no pull request read, no
+  Repairs line was seen.`
+- `Compared once with labeled repairs (Poisson Labs' own repos, 2026-12-11): it found 4 of 31.`
+  and `The same-lines rule cannot see a repair that only adds lines, a repair in a file its
+  target did not touch, or a repair whose title has no fix word.` under the inferred heading. The first is
+  the one check the rule has had: on Poisson Labs' own repositories it found 4 of the 31 repairs
+  that a Repairs line names. It says nothing about your repository.
 - `Too small to tell: one of the two periods has no change 30 days old yet.` and `Too small to
   tell: with these counts even a fall to zero would not have been caught.`
 - `No interval is given for this curve.`
@@ -368,6 +404,47 @@ curve, period or comparison, and in the document `labeled`, `landings.with_pr`,
 their escapes are complete, since they come from git alone.
 
 `report --offline`, `candidates --offline` and `confirm` open no connection.
+
+### A repository with no pull requests
+
+A `Repairs #N` line is read from the description of a merged pull request on GitHub and from
+nowhere else: one written in a commit message is not read. So on a branch where no landing is
+tied to a merged pull request (every change was pushed or merged straight to the branch),
+GitHub is read and still no `Repairs` line could have been seen. The report then withholds the
+labeled numbers exactly as it does offline, with its own first sentence, `Labeled repairs were
+not read: no change on this branch is tied to a pull request.`: no labeled rate, share, count,
+link, curve, period or comparison is printed, and in the document `labeled`, `escapes.labeled`,
+`curve`, `periods`, `comparisons` and every labeled rate of `by_class` and `by_node` are null,
+while `github` is `"read"` and `landings.with_pr` is `0`. `append` writes that line, and the
+dashboard draws it the same way. Reverts, confirmed links and their escapes are complete. From
+the first landing that is tied to a pull request on, the labeled numbers are given.
+
+### Squash and rebase histories
+
+A landing is one first-parent commit of the branch, and a pull request is tied to the landing
+whose id is the commit GitHub records it was merged as. So:
+
+- **Merge commits.** Each pull request is one landing, and the commits it brought belong to it.
+- **Squash merges.** Each pull request is one landing, the squash commit. Its title's fix word,
+  its `Repairs` lines, its rewritten lines and a later `git revert` of it are read as for a merge.
+- **Rebase merges.** Each commit of the pull request becomes a landing of its own. GitHub
+  records the last of them as the pull request's merge, so only that landing is tied to the
+  pull request and carries its `Repairs` lines; the others are landings with no pull request.
+
+Two cases are read wrong on a squash history in this version:
+
+- **A revert inside a squashed pull request.** When a pull request's branch holds a commit and
+  a later commit that reverts it, and the squash commit's message keeps git's `This reverts
+  commit <id>.` line (GitHub's default squash message lists the branch's commit messages), the
+  reverted commit is not on the measured branch. The landing is then counted under `Reverts` as
+  one unresolved line, reason `unknown`, although it reverted nothing that landed, and with
+  `--inferred` the same-lines rule passes that landing over.
+- **GitHub's Revert button with a title-only squash message.** The pull request that button
+  opens holds git's revert line in its commit, and `Reverts <owner>/<name>#N` in its
+  description. Squashed under a setting that writes the pull request's title, or its title and
+  description, as the commit message, git's line is dropped and the description's line is not
+  one this tool reads: the revert is not linked. Adding `Repairs #N` to that pull request's
+  description links it as a labeled repair.
 
 ### The result document
 
@@ -395,8 +472,12 @@ document holds no title, body, path or name of a person.
 
 **One head, one document.** Everything that can change the document is read as committed at the
 head: the settings, `poisson.toml` and the confirmed pairs. An edit in the working tree changes
-nothing until it is committed on the measured branch. Given a results file that already holds
-this head's line, the run gives that line again.
+nothing until it is committed on the measured branch. Three things outside the head can still
+change it: what GitHub answers (a pull request's description edited after the merge), the three
+installed versions, and the options `--offline` and `--inferred`. Given a results file that
+already holds this head's line, `report --results` reads only the lines before it and computes
+the document again, so it gives that line again while those three are what they were. `append`
+never computes a head twice: the stored line stays.
 
 ## `candidates` and `confirm`
 
@@ -534,7 +615,12 @@ text = resources.files("poisson_repairs").joinpath("schemas/result-1.schema.json
 
 Every object in it lists its properties, requires all of them and allows no other, with two
 exceptions: `by_node`, whose keys are the names of the system's parts, and `inferred`, which is
-`{"on": false}` or its four keys. Until a `/2` exists the document only gains keys: a reader of
+`{"on": false}` or its four keys. For `inferred` the schema lists the four keys and requires
+only `on`; that `low`, `high` and `interval` come together, and only with `"on": true`, is
+checked by the dashboard when it reads a line, not by the schema. The schema holds
+`window_days` to 1 to 3650, `min_lines` to 1 to 1,000,000 and `landings.all` to 1 or more, as
+the dashboard does. A time is RFC 3339 in UTC with `Z`, with no fraction or one of 1 to 6
+digits; this version writes none. Until a `/2` exists the document only gains keys: a reader of
 `/1` passes over a key it does not know and refuses a line whose schema number is above 1.
 
 ## `init` and the Action
@@ -550,10 +636,11 @@ writes two files at the top of the working tree and commits nothing:
 
 `--branch` is the branch to measure; without it, the branch checked out (a detached head is
 refused). Its name must be 1 to 200 ASCII letters, digits, `.`, `_`, `-` and `/`, so it is
-written into the workflow in single quotes with nothing to escape. `init` reads nothing of
+written into the workflow in single quotes with nothing to escape. The results branch,
+`poisson-repairs`, is refused as the branch to measure: `append` never measures the branch it
+writes to, so that workflow would fail on every push. `init` reads nothing of
 GitHub and runs no git command but `rev-parse` and `symbolic-ref`. It prints one line per file.
-Commit both files on the measured branch to start the Action, once `poisson-repairs` 0.1.0 is
-on PyPI (below).
+Commit both files on the measured branch to start the Action.
 
 **The workflow** runs on `push` to the measured branch only, so on every merge, and on no other
 event: not on a pull request, not on a push to any other branch, the results branch included.
@@ -581,10 +668,22 @@ from `action/requirements.txt`, each pinned to one version with its hashes, with
 quoted shell variable; no command holds an expression an input could be read in. When `append`
 refuses, the job fails and nothing was written.
 
-**Before 0.1.0 is on PyPI.** The version the Action installs is `poisson-repairs==0.1.0`, from
-PyPI, and 0.1.0 is not released yet. Until it is, the Action's install step fails, so the
-workflow that `init` writes adds no line. Run `append` locally in the meantime, as shown at the
-end of this section.
+The workflow runs on `ubuntu-latest`. The Action's steps are written for a Linux runner and do
+not run on a Windows one.
+
+**A private repository.** The Action runs there as it does on a public one: this repository is
+public, and the workflow's own token, with the three permissions above, reads the private
+repository's pull requests and issues and pushes its results branch. An organisation that
+limits which actions may run has to allow `actions/checkout`, `actions/setup-python` and
+`poisson-labs/repairs`. A local run is different: without a token GitHub does not show a
+private repository, and `report`, `collect` and `append` are refused with a sentence that says
+so. Set `GITHUB_TOKEN` (or the variable `--token-env` names) to a token that can read the
+repository's pull requests and issues, or pass `--offline`.
+
+**The version it installs.** The Action installs `poisson-repairs==0.1.0` from PyPI, the first
+release, so the workflow that `init` writes runs from 0.1.0 on. The workflow names the Action by
+one commit, and that commit names the version: a repository stays on 0.1.0 until its workflow
+names a later commit.
 
 **What it never does.** It sends nothing to Poisson Labs and has no setting that would: no
 telemetry, no version check. It contacts PyPI to install, GitHub's API for the repository it
@@ -592,7 +691,7 @@ runs in (GET only), and that repository's own `origin`, with `git fetch` and `gi
 the results branch. It never pushes to the measured branch, never forces a push, never opens a
 pull request, an issue or a comment, and never writes a file outside the results branch.
 
-Without Actions, or before 0.1.0 is on PyPI, the same runs locally:
+Without Actions, the same runs locally:
 `poisson-repairs append --to file:<path>` with a token in `GITHUB_TOKEN`, or `report`.
 
 ## The local view: `sessions collect`, `records collect`, `by-model` and `cost`
@@ -607,7 +706,7 @@ opens a connection or runs a program, `git` included.
 | `sessions collect [--from <folder>] [--out <file>]` | Claude Code's session logs under `--from` (default `~/.claude/projects/`) | one `poisson-repairs.sessions/1` line per session (default `~/.poisson/repairs/sessions.jsonl`) |
 | `records collect --from <folder> [--out <file>]` | the front matter of the `.md` files in `--from` and its subfolders | one `poisson-repairs.records/1` line per session record (default `~/.poisson/repairs/records.jsonl`) |
 | `by-model --landings <file> [--sessions <file>] [--records <file>] [--window-days <n>] [--out <file>]` | a landings document, the sessions file and the records file | prints a table; with `--out`, writes a `poisson-repairs.by-model/1` document and prints nothing |
-| `cost --landings <file> [--sessions <file>] [--records <file>] [--config <file>] [--out <file>]` | the same three files, and the price table of `--config` (default `.poisson/repairs.toml` under the current folder) | prints one line per release; with `--out`, writes a `poisson-repairs.cost/1` document and prints nothing |
+| `cost --landings <file> [--sessions <file>] [--records <file>] [--config <file>] [--out <file>]` | the same three files, and the price table of `--config` (default `~/.poisson/repairs/prices.toml`), a file kept outside every repository | prints one line per release; with `--out`, writes a `poisson-repairs.cost/1` document and prints nothing |
 
 A typical run, with the outputs outside every repository:
 
@@ -813,7 +912,11 @@ sessions also had a landing in another release.
 | no cost record, some models in the table | the sum over those models, a floor | `by_price_table` and `partly_priced` |
 | no cost record and no model in the table, or a record with no log | nothing | `unpriced` |
 
-The price table is in `.poisson/repairs.toml`, in dollars per million tokens:
+The price table is a TOML file of your own, in dollars per million tokens:
+`~/.poisson/repairs/prices.toml`, beside the sessions file, or the file `--config` names. Keep
+it outside every repository. Each of its tables is named by a model's id, so it is never read
+from `.poisson/repairs.toml`, which is a file you commit: `[prices]` there is refused by the
+commands that read that file.
 
 ```toml
 [prices."<model id>"]
@@ -824,8 +927,8 @@ cache_write = 18.75
 ```
 
 Each model's table has exactly these four keys, each a finite number of 0 or more. Any other
-table is refused, naming the model and the key. A settings file that is not there, or holds no
-`[prices]`, means no price table.
+table is refused with a fixed sentence that names neither the model nor the key. A file that
+is not there, or holds no `[prices]`, means no price table.
 
 Each release prints one figure, to the cent, followed by "at list prices", then its counts of
 sessions. With a partly priced or an unpriced session the figure reads "at least $x at list
@@ -870,7 +973,7 @@ changes and versions. Then, each under its own heading:
 | Labeled repairs, Reverts, Confirmed links | for each kind of evidence on its own: the latest line's defect rate with its interval, its repair share, a chart of the rate on every results line, and its unresolved lines by reason |
 | Inferred from code alone | when any line was computed with `--inferred`: the low and high rates, the range, and their chart |
 | Escapes | per kind of evidence, the count and each release's two counts |
-| Share repaired by day | the labeled curve at days 7, 14 and the window, and its step chart |
+| Share repaired by day | the labeled curve at days 7, 14 and the window, each only once a landing has been on the branch that long (on a younger branch, the one day the curve reaches), and its step chart once the curve reaches day 1 |
 | Periods | when a process change is declared: each period's rate, and each change against the period before it with its word, p-values, interval and the smallest fall it could have caught |
 | By class, By part of the system | the labeled and revert rates of each class and each part |
 | Every results line, Links | every line's numbers and every link, each in a table that stays closed until opened |
@@ -974,8 +1077,9 @@ print(made.line)  # the result document
 print(render(made))  # the plain report
 ```
 
-`gather` is the one function of the report that runs git or opens a file; `report` and `render`
-run no program, open no file or connection and read no clock. `candidates(inputs)` and
+`gather` and `confirm` are the report's two functions that run git or open a file; `report` and
+`render` run no program, open no file or connection and read no clock (`report` reads the three
+installed versions, once). `candidates(inputs)` and
 `confirm(checkout, branch=..., repairing=..., repaired=...)` are the two commands as calls. A
 refused run raises `ReportError`, whose `reason` is one of `REPORT_REASONS`, or the collector's
 `CollectError` unchanged.
@@ -1016,6 +1120,7 @@ command as a call and returns `Written(lines=..., private=...)`. A refused run r
 
 ## Development
 
+    git clone https://github.com/poisson-labs/repairs.git && cd repairs
     python3 -m venv .venv && source .venv/bin/activate
     pip install -e ".[dev]"
     ruff check .
@@ -1028,4 +1133,5 @@ stand-in on a loopback port, so no test reaches the network.
 The suite runs from a clone of this repository with its whole history. One test reads that
 history: it checks that the commit the workflow from `init` pins the Action to is an earlier
 commit of the branch, with the same `action.yml` and lock file. In an unpacked sdist, which has
-no history, or in a shallow clone, that one test fails.
+no history, or in a shallow clone, that one test fails and every other test runs: the sdist
+holds the tests, the Action's files and the one workflow file a test reads.

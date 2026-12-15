@@ -181,7 +181,7 @@ jobs:
     timeout-minutes: 60
     env:
       GRAPH_FLOOR: "0.1.2"
-      PROVE_FLOOR: "0.6.0"
+      PROVE_FLOOR: "0.7.1"
     steps:
       - name: The git the tests run against
         run: git --version

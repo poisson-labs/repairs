@@ -13,8 +13,10 @@ from poisson_repairs.collect._history import current_branch
 
 from ._records import (
     BRANCH_DETACHED,
+    BRANCH_IS_RESULTS,
     BRANCH_RULE,
     CONFIG_PATH,
+    DEFAULT_TO,
     EXISTS,
     INIT_NO_TREE,
     INIT_OUT,
@@ -33,8 +35,9 @@ def init(checkout: str | os.PathLike[str], *, branch: str | None) -> Inited:
     """Write `.github/workflows/poisson-repairs.yml` (`workflow_text` for the branch) and
     `.poisson/repairs.toml` (a template in which every line is a comment) at the top of the
     working tree `checkout` is in. `branch` is the branch to measure, or None for the one checked
-    out. A workflow already there with the same bytes is left; one with other bytes is refused
-    (`exists`) and nothing is written. A settings file already there is never changed."""
+    out. The branch the results are kept on is refused (`branch`). A workflow already there with
+    the same bytes is left; one with other bytes is refused (`exists`) and nothing is written. A
+    settings file already there is never changed."""
     if not isinstance(checkout, (str, os.PathLike)):
         raise TypeError("checkout is not a text or a path")
     folder = os.fspath(checkout)
@@ -57,6 +60,10 @@ def init(checkout: str | os.PathLike[str], *, branch: str | None) -> Inited:
         raise AppendError(BRANCH_DETACHED, reason="branch")
     if not is_branch_name(name):
         raise AppendError(BRANCH_RULE, reason="branch")
+    # The workflow appends to the default results branch, and `append` refuses a measured
+    # branch that is its own target: such a workflow would fail on every push.
+    if name == DEFAULT_TO.removeprefix("branch:"):
+        raise AppendError(BRANCH_IS_RESULTS, reason="branch")
 
     text = workflow_text(name).encode("ascii")
     workflow = os.path.join(top, *WORKFLOW_PATH.split("/"))

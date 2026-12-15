@@ -112,7 +112,7 @@ def test_c8_145_a_line_that_did_not_read_github_says_not_read() -> None:
     page = db.page([db.rich(0), db.not_read(db.rich(1))])
     assert page.fact("Tied to a pull request") == "not read"
     assert db.page([db.not_read(db.rich(0)), db.rich(1)]).fact("Tied to a pull request") == "90"
-    assert db.page([db.changed(db.line(0), landings__with_pr=0)]).fact("Tied to a pull request") == "0"
+    assert db.page([db.put(db.put(db.not_read(db.line(0)), "github", "read"), "landings.with_pr", 0)]).fact("Tied to a pull request") == "0"
 
 
 def test_c8_145_results_lines_gives_the_earliest_and_the_latest_as_of_as_instants() -> None:

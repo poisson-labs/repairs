@@ -6,6 +6,13 @@ All notable changes to Poisson Repairs are written here. The format follows
 
 ## Unreleased
 
+## 0.1.0 — 2026-12-14
+
+The first release.
+
+Tested with: poisson-graph 0.1.2, poisson-prove 0.7.1, Python 3.11–3.14, git 2.24.0, 2.39.5 and
+2.56.1.
+
 ### Added
 
 - `poisson-repairs collect`: reads one branch of a git checkout, and its pull requests from
@@ -14,26 +21,43 @@ All notable changes to Poisson Repairs are written here. The format follows
   Exits 0 when done, 1 when refused, 2 when the command line is wrong.
 - `poisson_repairs.collect`: the same as a call, `collect(checkout, *, repo, branch, github)`,
   returning a `Collected` record; `to_line`; the path rules (`PathRules`, `DEFAULT_RULES`,
-  `load_rules`, `path_class`); `GitHubAccess`; `CollectError` and `COLLECT_REASONS`.
-- `poisson-repairs --version`.
+  `load_rules`, `path_class`); `GitHubAccess`; `CollectError`, `COLLECT_REASONS` and
+  `COLLECT_FORMAT`.
+- `[paths]` (`ignore`, `tests_ci`, `docs`) and `[releases]` (`tag`) in `.poisson/repairs.toml`,
+  read as committed at the head of the branch: which paths are tests and CI, docs or left out,
+  and which tags are releases.
+- A landing's parts of the system, read from `poisson.toml` at the head when the repository
+  has one: the report and the result document then give the rates by part.
+- A dependency on `poisson-graph` (0.1.2 or newer, below 0.3): the landings document is its
+  format, and its engine links the repairs and counts them.
+- `poisson-repairs --version`, and `python -m poisson_repairs`, the same command.
 - `poisson-repairs report`: reads a branch as `collect` does and prints its repairs report: the
   defect rate of labeled repairs, of reverts and of confirmed links, each with its Wilson
   interval; escapes per kind of evidence; the share repaired by day; each declared process
   change against the period before it, with one of four words (`lower`, `higher`, `no significant
   change`, `too small to tell`); and the rates by class and by part of the system. `--json`
   prints the result document, `poisson-repairs.result/1`, on one line in its place. `--inferred`
-  adds the range from code alone. `--results <file>` reads the earlier lines of a results file,
+  adds the range from code alone, under a sentence that says what that rule found the one time
+  it was compared with labeled repairs. `--results <file>` reads the earlier lines of a results file,
   which say which links are new and when a process change was first declared.
+- A `Repairs` line is read from a merged pull request's description alone. With `--offline`, or
+  on a branch where no landing is tied to a pull request, no labeled number is given, in the
+  report, the result document and the dashboard: never a rate of zero.
 - `[report]` (`window_days`, `min_lines`) and `[[process_change]]` (`name`, `at`) in
-  `.poisson/repairs.toml`, read as committed at the head of the branch.
+  `.poisson/repairs.toml`, read as committed at the head of the branch. A key or a table at the
+  top level of that file that is none of its four tables is refused.
 - `poisson-repairs candidates`: prints pairs worth a look, one `poisson-repairs.candidate/1` line
   each: a landing with no repair link that rewrote lines of an earlier landing.
 - `poisson-repairs confirm <from> <to>`: records that one landing repaired another, by appending
   a line to `.poisson/repairs/confirmed.jsonl` in the working tree. It is counted once committed.
+- `.poisson/repairs/suggestions.jsonl`: pairs a person or their own tools suggest, read from the
+  working tree by the plain report alone and listed under `Suggested, not counted`. They change
+  no count and no byte of the result document.
 - `poisson_repairs.report`: the same as calls: `gather`, `report`, `render`, `candidates`,
   `confirm`, `load_settings`, `load_pairs`; the records `Inputs`, `Settings`, `ProcessChange`,
-  `Report` and `Candidate`; `ReportError` and `REPORT_REASONS`.
-- A dependency on `poisson-prove` (0.6.0 or newer): every interval, p-value and detection limit
+  `Report` and `Candidate`; `ReportError` and `REPORT_REASONS`; `RESULT_FORMAT`,
+  `CANDIDATE_FORMAT`, `WORDS`, `DEFAULT_WINDOW_DAYS` and `DEFAULT_MIN_LINES`.
+- A dependency on `poisson-prove` (0.7.1 or newer): every interval, p-value and detection limit
   in a report is computed by `poisson_prove.stats`.
 - `poisson-repairs append`: computes the result document for the head of the measured branch,
   with GitHub read, and adds it as one line to a results file, `results.jsonl`, unless the file
@@ -45,10 +69,12 @@ All notable changes to Poisson Repairs are written here. The format follows
 - `poisson-repairs init`: writes `.github/workflows/poisson-repairs.yml`, which runs the Action
   on every push to the measured branch, and `.poisson/repairs.toml`, a settings template in
   which every line is a comment. Commits nothing and never changes an existing settings file.
+  The results branch is refused as the branch to measure.
 - `action.yml`: a composite GitHub Action that sets up Python 3.12, installs the hashed lock
   in `action/requirements.txt` and then `poisson-repairs` at one version, and runs `append`.
   The workflow `init` writes grants `contents: write`, `pull-requests: read` and `issues:
-  read`, and names every action by a full commit id.
+  read`, and names every action by a full commit id. The Action installs `poisson-repairs`
+  0.1.0, so the workflow runs from this release on.
 - `poisson_repairs.action`: `append`, `init` and `workflow_text` as calls; the records
   `Appended` and `Inited`; `AppendError` and `APPEND_REASONS`; `DEFAULT_TO`, `WORKFLOW_PATH`,
   `CONFIG_PATH` and `ACTION_COMMIT`.
@@ -68,13 +94,17 @@ All notable changes to Poisson Repairs are written here. The format follows
   significant difference`, `too small to tell`). A repair is charged to the session that built
   the repaired landing. `--out` writes the document, `poisson-repairs.by-model/1`.
 - `poisson-repairs cost`: prints what each shipped release cost in sessions, at list prices,
-  from each session's cost record or the `[prices]` table of `.poisson/repairs.toml`. Each
-  session is counted once, in one release. `--out` writes the document,
-  `poisson-repairs.cost/1`.
+  from each session's cost record or the `[prices]` table of a prices file kept outside every
+  repository: `~/.poisson/repairs/prices.toml`, or the file `--config` names. Each session is counted once, in one release. `--out`
+  writes the document, `poisson-repairs.cost/1`.
 - The four local commands refuse an output path inside a git checkout, a linked worktree or a
   bare repository, write each output whole, open no connection and run no program. Their
   messages hold no path, no part of a log line and no value of a record's field.
-- `poisson_repairs.sessions`: `READ_KEYS` and `summarize(records, *, session, subagents)`.
+- `poisson_repairs.sessions`: `READ_KEYS`, `summarize(records, *, session, subagents)` and
+  `collect(source)`.
+- `poisson_repairs.records`, `poisson_repairs.bymodel` and `poisson_repairs.cost`: the modules
+  behind `records collect`, `by-model` and `cost`, and `poisson_repairs.cli`, whose `main` is
+  the command. Each is importable by name.
 - `poisson-repairs dashboard`: reads a results file and writes one HTML page of it to `--out`:
   each kind of repair evidence with its rate, interval and a chart of every results line,
   escapes, the share repaired by day, declared process changes, the rates by class and by part
@@ -87,10 +117,13 @@ All notable changes to Poisson Repairs are written here. The format follows
 - `poisson_repairs.dashboard`: `load_results`, `load_private`, `render` and `write` as calls;
   the records `Results` and `Written`; `DashboardError` and `DASHBOARD_REASONS`; `PRIVATE_LINE`.
 - `NOTICE`: the licence of each dependency, of each package the GitHub Action installs from its
-  lock file, and of each tool that builds and tests the package, with the address of its
-  licence file. It ships in the wheel and the sdist.
-- The README says how to install from a clone, with the `git clone` line, and gives a first run
-  on this repository's own history with `--offline`. It says that the Action installs
-  `poisson-repairs` 0.1.0 from PyPI and adds no line before that release.
-- The sdist holds `action.yml`, `action/` and `NOTICE`, so the suite runs from an unpacked sdist,
-  except the one test that reads the repository's git history.
+  lock file, and of each tool that builds, checks and tests the package, with the address of
+  its licence file. It ships in the wheel and the sdist.
+- The README gives a first run on a repository's own history with `--offline`, which needs no
+  token and no connection.
+- The sdist holds `action.yml`, `action/`, `NOTICE` and `.github/workflows/ci.yml`, so the
+  suite runs from an unpacked sdist, except the one test that reads the repository's git
+  history.
+- `.github/workflows/release.yml`: a signed tag publishes to TestPyPI, and the same files go to
+  PyPI when the workflow is started by hand on the tag, both by trusted publishing. The files
+  are held to TestPyPI's, byte for byte, before the upload.

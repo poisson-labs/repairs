@@ -199,7 +199,7 @@ BY_MODEL_WRONG: tuple[tuple[str, Any], ...] = (
     ("repo", "acme/shop"), ("repo", ""), ("repo", "sh op"), ("repo", 5), ("repo", None), ("repo", "shöp"),
     ("branch", "two words"), ("branch", ""), ("branch", None), ("branch", "main\r"),
     ("head", "abc"), ("head", db.ident(0).upper()), ("head", 5),
-    ("as_of", "2026-11-01T12:00:00+00:00"), ("as_of", "2026-11-01T12:00:00.123Z"), ("as_of", "2026-11-01"), ("as_of", 5),
+    ("as_of", "2026-11-01T12:00:00+00:00"), ("as_of", "2026-11-01T12:00:00.1234567Z"), ("as_of", "2026-11-01"), ("as_of", 5),
     ("window_days", True), ("window_days", -1), ("window_days", 30.0), ("window_days", "30"), ("window_days", None),
     ("versions", None), ("versions.poisson-prove", "0.7 .0"), ("versions.poisson-graph", 2),
     ("rows", None), ("rows", {}), ("rows.0", None),

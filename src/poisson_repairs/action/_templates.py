@@ -10,7 +10,7 @@ from __future__ import annotations
 from ._records import BRANCH_RULE, AppendError, is_branch_name
 
 #: The commit of `poisson-labs/repairs` the workflow names.
-ACTION_COMMIT = "abbdb4bb771c0f92b8cf48a25502fc9948762b45"
+ACTION_COMMIT = "e20dde79a41ebde8b86fac13186c1b2b447758fb"
 
 #: `actions/checkout`, v7.0.1.
 CHECKOUT_COMMIT = "3d3c42e5aac5ba805825da76410c181273ba90b1"

@@ -34,6 +34,7 @@ from poisson_repairs.report._render import (
     NO_CURVE_INTERVAL,
     NO_LABELED_NUMBER,
     NO_MATURED_SIDE,
+    NO_PULL_REQUEST,
     NO_RATE,
     NO_RESULTS_FILE,
     NOT_CATCHABLE,
@@ -186,7 +187,7 @@ _SLUG = re.compile(rf"{_PART}/{_PART}")
 _REPO_NAME = re.compile(_PART)
 _MODEL = re.compile(r"[a-z0-9][a-z0-9._-]*")
 _TIME = re.compile(
-    r"([0-9]{4})-([0-9]{2})-([0-9]{2})T([0-9]{2}):([0-9]{2}):([0-9]{2})(?:\.([0-9]{6}))?Z"
+    r"([0-9]{4})-([0-9]{2})-([0-9]{2})T([0-9]{2}):([0-9]{2}):([0-9]{2})(?:\.([0-9]{1,6}))?Z"
 )
 
 
@@ -354,10 +355,10 @@ def _instant(text: str) -> dt.datetime:
     if not match:
         raise _Bad
     year, month, day, hour, minute, second = (int(part) for part in match.groups()[:6])
+    # A fraction of one to six digits, read as that fraction of a second: `.5` is 500000.
+    micro = int((match.group(7) or "").ljust(6, "0"))
     try:
-        return dt.datetime(
-            year, month, day, hour, minute, second, int(match.group(7) or 0), tzinfo=dt.UTC
-        )
+        return dt.datetime(year, month, day, hour, minute, second, micro, tzinfo=dt.UTC)
     except ValueError:
         raise _Bad from None
 
@@ -545,22 +546,21 @@ def _check_line(line: Document) -> None:
             raise _Bad
         for node in by_node:
             _name(node)
+    # Labeled values are given exactly when a pull request was read: GitHub read, and at least
+    # one landing tied to a pull request. `with_pr` itself is given whenever GitHub was read.
+    with_pr = landings["with_pr"]
+    if (with_pr is not None) != read:
+        raise _Bad
+    given = read and with_pr > 0
     for group in (by_class, by_node or {}):
         for pair in group.values():
-            _pairs(pair, labeled_read=read)
+            _pairs(pair, labeled_read=given)
 
     for link in _items(_of(line, "new_links")):
         _link(link)
 
-    labeled_values = (
-        line["labeled"],
-        landings["with_pr"],
-        escapes["labeled"],
-        curve,
-        periods,
-        comparisons,
-    )
-    if any((found is not None) != read for found in labeled_values):
+    labeled_values = (line["labeled"], escapes["labeled"], curve, periods, comparisons)
+    if any((found is not None) != given for found in labeled_values):
         raise _Bad
 
 
@@ -1187,13 +1187,18 @@ class _Page:
     def _no_rate(self, window: int) -> str:
         return NO_RATE.format(W=window)
 
+    def _withheld(self) -> str:
+        """Why the latest line gives no labeled value: GitHub was not read, or it was and no
+        landing is tied to a pull request."""
+        return NOT_READ if self.latest["github"] != "read" else NO_PULL_REQUEST
+
     def _family(self, name: str) -> list[str]:
         latest = self.latest
         family = latest[name]
         chart = self._family_chart(name)
         if family is None:
-            # GitHub was not read: no labeled number, and never a zero in its place.
-            return [_para(NOT_READ), _para(NO_LABELED_NUMBER), *chart]
+            # No pull request was read: no labeled number, and never a zero in its place.
+            return [_para(self._withheld()), _para(NO_LABELED_NUMBER), *chart]
         rate = family["rate"]
         told = rate_line(rate) if rate is not None else self._no_rate(self.window)
         everything = latest["landings"]["all"]
@@ -1380,7 +1385,7 @@ class _Page:
                 continue
             parts.append(f"<h3>{heading}</h3>")
             if family is None:
-                parts.append(_para(NOT_READ))
+                parts.append(_para(self._withheld()))
                 continue
             parts.append(_para(f"Escapes: {family['links']}"))
             if not family["releases"]:
@@ -1406,7 +1411,7 @@ class _Page:
     def _curve(self) -> list[str]:
         curve = self.latest["curve"]
         if curve is None:
-            return [_para(NOT_READ)]
+            return [_para(self._withheld())]
         days, shares = curve["days"], curve["repaired_share"]
         last = days[-1]
         shown = sorted({day for day in (*CURVE_DAYS, self.window) if day <= last}) or [last]
@@ -1493,7 +1498,7 @@ class _Page:
 
     def _by_group(self, heading: str, names: Iterable[str], group: Document) -> list[str]:
         """The labeled and the revert rate of each class or part, each in its own column."""
-        read = self.latest["github"] == "read"
+        read = self.latest["labeled"] is not None
 
         def labeled(rate: Document | None) -> str:
             return _rate_cell(rate) if read else _NOT_READ_CELL

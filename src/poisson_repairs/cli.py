@@ -87,7 +87,7 @@ BY_MODEL_DESCRIPTION = (
 COST_DESCRIPTION = (
     "Join a landings document with the sessions file and the records file and print what each "
     "shipped release cost in sessions, at list prices: a session's cost record where its log "
-    "has one, else its tokens priced by the [prices] table of the settings file. With --out, "
+    "has one, else its tokens priced by the [prices] table of the prices file. With --out, "
     "write the document (poisson-repairs.cost/1) in place of the lines; it is never written "
     "inside a git checkout."
 )
@@ -330,8 +330,8 @@ def _parser() -> argparse.ArgumentParser:
         "--config",
         default=None,
         metavar="<file>",
-        help="the settings file that holds the price table "
-        "(default: .poisson/repairs.toml under the current folder)",
+        help="the file that holds the price table, kept outside every repository "
+        "(default: ~/.poisson/repairs/prices.toml)",
     )
     cost.add_argument(
         "--out",

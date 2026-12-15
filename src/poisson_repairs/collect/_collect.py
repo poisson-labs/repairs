@@ -23,7 +23,7 @@ from ._history import (
     slug_from_origin,
 )
 from ._nodes import SETUP_FILE, node_reader
-from ._paths import load_settings
+from ._paths import check_tables, load_settings
 from ._records import (
     API_URL,
     BRANCH_NOT_NAME,
@@ -118,7 +118,9 @@ def collect(
                 near_misses=0,
                 tags_skipped=0,
             )
-        rules, pattern = load_settings(read_blob(git, tip, SETTINGS_FILE))
+        settings = read_blob(git, tip, SETTINGS_FILE)
+        check_tables(settings)
+        rules, pattern = load_settings(settings)
         entries = read_landings(git, tip)
         skipped = read_changes(git, entries, rules)
         tagged, tags_skipped = read_releases(git, entries, pattern)

@@ -8,7 +8,7 @@ from typing import Any
 
 import repairs_dashboard as db
 
-S4 = "Not yet compared with labeled repairs."
+S4 = "Compared once with labeled repairs (Poisson Labs' own repos, 2026-12-11): it found 4 of 31."
 S5 = "The same-lines rule cannot see a repair that only adds lines, a repair in a file its target did not touch, or a repair whose title has no fix word."
 D5 = "The range runs from the low rate's interval to the high rate's. It is not a bound on the true rate: the same-lines rule misses repairs it cannot see."
 D6 = "The latest results line was computed with inference off."
@@ -91,8 +91,8 @@ def test_c8_143_on_with_no_matured_landing_on_any_line_is_one_sentence_and_no_nu
     s1 = "No change is 45 days old yet, so there is no rate."
     assert page.paragraphs("inferred") == [S4, S5, D5, s1]
     assert section.text.count(s1) == 1
-    numbers = [char for text in (node.text for node in section.kids[1:]) for char in text.replace("45 days", "") if char.isdigit()]
-    assert numbers == [], "the section holds no number but the window"
+    numbers = [char for text in (node.text for node in section.kids[1:]) for char in text.replace("45 days", "").replace(S4, "") if char.isdigit()]
+    assert numbers == [], "the section holds no number but the window and the fixed sentence's own"
     assert page.charts("inferred") == [] and "inferred-chart" not in page.raw
     assert page.table("lines").column("Inferred") == ["no matured landing", "no matured landing"]
     assert "Low, reverts only" not in page.raw and "Range:" not in page.raw

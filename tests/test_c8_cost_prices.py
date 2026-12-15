@@ -169,7 +169,7 @@ def test_c8_73_usd_is_rounded_to_the_cent(tmp_path: Path) -> None:
     assert row["usd"] == 0.02
 
 
-def test_c8_73_the_settings_file_defaults_to_the_one_under_the_current_folder(tmp_path: Path) -> None:
+def test_c8_73_the_prices_file_defaults_to_the_one_beside_the_sessions_file_and_never_the_checkouts_settings(tmp_path: Path) -> None:
     made = lv.Case(tmp_path)
     number = made.land()["pr"]
     made.tag("v0.1.0", 0)
@@ -177,17 +177,23 @@ def test_c8_73_the_settings_file_defaults_to_the_one_under_the_current_folder(tm
     here = tmp_path / "a-working-folder"
     (here / ".poisson").mkdir(parents=True)
     (here / ".poisson" / "repairs.toml").write_text(PRICES, encoding="utf-8")
-    priced = made.cost(cwd=here)["releases"][0]
+    bare = made.cost(cwd=here)["releases"][0]
+    assert (bare["usd"], basis(bare)) == (0.0, (1, 0, 0, 0, 1)), "the settings file of the folder it runs in is not read"
+    home = tmp_path / "a-home"
+    (home / ".poisson" / "repairs").mkdir(parents=True)
+    (home / ".poisson" / "repairs" / "prices.toml").write_text(PRICES, encoding="utf-8")
+    with pytest.MonkeyPatch.context() as patch:
+        patch.setenv("HOME", str(home))
+        patch.setenv("USERPROFILE", str(home))
+        priced = made.cost(cwd=here)["releases"][0]
     assert (priced["usd"], basis(priced)) == (15.0, (1, 0, 1, 0, 0))
-    elsewhere = tmp_path / "another-folder"
-    elsewhere.mkdir()
-    bare = made.cost(cwd=elsewhere)["releases"][0]
-    assert (bare["usd"], basis(bare)) == (0.0, (1, 0, 0, 0, 1))
 
 
 # --- price tables that are refused ----------------------------------------------------------------------------------------
 
 GOOD = {"input": "15.0", "output": "75.0", "cache_read": "1.5", "cache_write": "18.75"}
+BAD_PRICE_KEYS = "the prices file holds a model's table that does not have exactly the four prices: input, output, cache_read and cache_write."
+BAD_PRICE = "the prices file holds a price that is not a finite number of 0 or more."
 
 
 def table(model: str, values: dict[str, str]) -> str:
@@ -228,12 +234,11 @@ BAD_TABLES = [
 
 
 @pytest.mark.parametrize("name, values, key", BAD_TABLES, ids=[name for name, _, _ in BAD_TABLES])
-def test_c8_73_a_bad_price_table_is_refused_naming_the_model_and_the_key(tmp_path: Path, name: str, values: dict[str, str], key: str) -> None:
+def test_c8_73_a_bad_price_table_is_refused_in_fixed_text_naming_no_model_and_no_key_of_the_file(tmp_path: Path, name: str, values: dict[str, str], key: str) -> None:
     for out in (True, False):
         sentence = refuse(tmp_path, table(lv.OPUS, GOOD) + "\n" + table("claude-fable-5-2", values), out=out)
-        assert "claude-fable-5-2" in sentence, sentence
-        assert key in sentence, sentence
-        assert lv.OPUS not in sentence, "the model whose table is good is not blamed"
+        assert "claude-fable-5-2" not in sentence and lv.OPUS not in sentence, sentence
+        assert sentence in (BAD_PRICE_KEYS, BAD_PRICE) and (key in GOOD or key not in sentence), sentence
 
 
 def test_c8_73_a_price_of_zero_and_a_whole_number_are_taken(tmp_path: Path) -> None:

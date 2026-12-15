@@ -7,7 +7,8 @@ among those its landings are in. The logs cannot split a session's tokens betwee
 requests, so a session is never divided.
 
 A session's cost is its cost record's total when its log has one, else its tokens priced by the
-`[prices]` table of `.poisson/repairs.toml`. Always at list prices: under a subscription the
+`[prices]` table of the prices file, which is kept outside every repository: a model's id is a
+key of it. Always at list prices: under a subscription the
 figure is what the tokens would have cost, not what was paid.
 
 The outputs hold no token count, no model and no session id.
@@ -16,7 +17,6 @@ The outputs hold no token count, no model and no session id.
 from __future__ import annotations
 
 import math
-import os
 import tomllib
 from collections.abc import Mapping
 from typing import Any
@@ -38,15 +38,21 @@ from ._local import (
 )
 
 SCHEMA = "poisson-repairs.cost/1"
-DEFAULT_CONFIG = os.path.join(".poisson", "repairs.toml")
+#: The prices file read when `--config` names none, beside the sessions and records files.
+DEFAULT_CONFIG_NAME = "prices.toml"
 #: The keys of one model's price table, in dollars per million tokens, and no other.
 PRICE_KEYS = ("input", "output", "cache_read", "cache_write")
 
 AT_LIST_PRICES = "at list prices"
 NO_SESSION = "no session joined"
 NO_RELEASE = "no release tag found"
-BAD_CONFIG = "the settings file given to --config could not be read as TOML."
-BAD_PRICES = "the settings file's prices is not a table of one table per model."
+BAD_CONFIG = "the prices file could not be read as TOML."
+BAD_PRICES = "the prices file's prices is not a table of one table per model."
+BAD_PRICE_KEYS = (
+    "the prices file holds a model's table that does not have exactly the four prices: input, "
+    "output, cache_read and cache_write."
+)
+BAD_PRICE = "the prices file holds a price that is not a finite number of 0 or more."
 BAD_RELEASES = (
     "the landings document holds a release whose landing it does not hold, or two releases "
     "with one tag."
@@ -57,11 +63,12 @@ Prices = dict[str, dict[str, float]]
 
 
 def load_prices(path: str) -> Prices:
-    """The price table of a settings file: dollars per million tokens, by model. A file that
-    is not there, or holds no `[prices]` table, gives none.
+    """The price table of a prices file: dollars per million tokens, by model. A file that
+    is not there, or holds no `[prices]` table, gives none; any other table is passed over.
 
     Each model's table has exactly the four keys of `PRICE_KEYS`, each a finite number of 0
-    or more; anything else is refused, naming the model and the key."""
+    or more; anything else is refused. A refusal is fixed text: a model's id is private, and a
+    key of the file may hold anything, so neither is ever printed."""
     try:
         with open(path, "rb") as file:
             settings = tomllib.load(file)
@@ -76,17 +83,11 @@ def load_prices(path: str) -> Prices:
     for model, table in held.items():
         if not isinstance(table, dict):
             raise Refused(BAD_PRICES)
-        for key in PRICE_KEYS:
-            if key not in table:
-                raise Refused(f"the price table of {model} has no {key}.")
-        for key, price in table.items():
-            if key not in PRICE_KEYS:
-                raise Refused(f"the price table of {model} has a key that is not a price: {key}.")
+        if sorted(table) != sorted(PRICE_KEYS):
+            raise Refused(BAD_PRICE_KEYS)
+        for price in table.values():
             if type(price) not in (int, float) or not 0 <= price < math.inf:
-                raise Refused(
-                    f"the price table of {model} has a {key} that is not a finite number "
-                    "of 0 or more."
-                )
+                raise Refused(BAD_PRICE)
         prices[model] = {key: float(table[key]) for key in PRICE_KEYS}
     return prices
 
@@ -241,7 +242,7 @@ def _run(
     document = read_landings(landings)
     logs = read_sessions(sessions if sessions is not None else default_path("sessions.jsonl"))
     lines = read_records(records if records is not None else default_path("records.jsonl"))
-    prices = load_prices(config if config is not None else DEFAULT_CONFIG)
+    prices = load_prices(config if config is not None else default_path(DEFAULT_CONFIG_NAME))
     value = cost(document, logs, lines, prices=prices)
     if target is None:
         say(render(value))

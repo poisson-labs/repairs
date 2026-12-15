@@ -8,7 +8,7 @@ import tomllib
 from dataclasses import dataclass
 from typing import Any
 
-from ._records import CONFIG, CollectError
+from ._records import CONFIG, CONFIG_TABLES, CollectError
 
 #: The release tag pattern when the settings file sets none: final versions only.
 DEFAULT_TAG = r"v[0-9]+(\.[0-9]+){1,3}"
@@ -17,6 +17,10 @@ SETTINGS_PATH = ".poisson/repairs.toml"
 
 _PATHS_KEYS = ("ignore", "tests_ci", "docs")
 _RELEASES_KEYS = ("tag",)
+
+#: Every table of the settings file: `[paths]` and `[releases]` are read here, `[report]` and
+#: `[[process_change]]` by the report. Nothing else is read from that file by any command.
+SETTINGS_TABLES = frozenset({"paths", "releases", "report", "process_change"})
 
 
 def pattern_is_valid(pattern: object) -> bool:
@@ -165,6 +169,22 @@ def load_settings(text: str | bytes | None) -> tuple[PathRules, re.Pattern[str]]
     except (re.error, OverflowError, RecursionError, ValueError):
         raise _refuse() from None
     return PathRules(**lists), compiled
+
+
+def check_tables(text: bytes | None) -> None:
+    """Refuse (`config`) a settings file with a key or a table at its top level that is none of
+    `SETTINGS_TABLES`: a misspelled table, or a key written outside its table, would otherwise
+    leave a default in force with nothing said. The loaders themselves pass over a table they
+    do not own; this is the one check every command that reads the branch makes, once. A file
+    that is not UTF-8 TOML is left to `load_settings`, which refuses it."""
+    if text is None:
+        return
+    try:
+        data = tomllib.loads(text.decode("utf-8"))
+    except (UnicodeDecodeError, tomllib.TOMLDecodeError, ValueError, RecursionError):
+        return
+    if not SETTINGS_TABLES.issuperset(data):
+        raise CollectError(CONFIG_TABLES, reason="config")
 
 
 def load_rules(text: str | bytes | None) -> PathRules:
