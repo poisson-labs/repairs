@@ -231,7 +231,7 @@ The same for every command:
 |---|---|
 | 0 | done |
 | 1 | refused: one line, `poisson-repairs: <sentence>`, on standard error; nothing on standard output and nothing written |
-| 2 | the command line is wrong: the usage on standard error |
+| 2 | the command line is wrong: the usage on standard error, or with no command at all the whole help |
 
 An interrupt exits 130. A refusal's sentence is fixed text: it names no path, address, branch,
 tag, commit, person or token, and of a file's bad line it gives the line's number at most.
