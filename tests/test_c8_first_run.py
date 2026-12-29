@@ -1,5 +1,5 @@
-"""The README's first run: it gives a rate, and the report printed there is worded, line for line
-and in order, as the program words one now (C8.161)."""
+"""The README's start: it says what a landing is before it uses the word, and its first run gives a rate, and prints a
+report worded, line for line and in order, as the program words one now (C8.161)."""
 
 from __future__ import annotations
 
@@ -65,3 +65,12 @@ def test_c8_161_the_first_run_gives_a_rate_and_its_numbers_agree() -> None:
     # The clone the page asks for is the repository the report is of.
     clone = re.findall(r"^    git clone (\S+)", section(), flags=re.M)
     assert clone == [f"https://github.com/{value['Repo']}.git"]
+
+
+def test_c8_161_the_page_says_what_a_landing_is_before_it_uses_the_word() -> None:
+    text = README.read_text(encoding="utf-8")
+    first = re.search(r"landing|matured", text, flags=re.I)
+    assert first is not None and text[first.start() - 4:].startswith("A **landing** is "), text[first.start() - 60:first.start() + 60]
+    # The other word the report leans on is said in the same paragraph.
+    paragraph = text[first.start():].partition("\n\n")[0]
+    assert "**matured**" in paragraph and "30 days old" in paragraph
