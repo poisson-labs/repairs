@@ -6,6 +6,7 @@ import json
 import os
 import stat
 import tempfile
+from collections.abc import Iterable
 
 from poisson_repairs.collect import Collected, CollectError, GitHubAccess, collect
 from poisson_repairs.collect._git import Git
@@ -14,7 +15,9 @@ from poisson_repairs.collect._history import (
     branch_from_head,
     cat_file,
     check_repository,
+    read_commits,
     resolve_branch,
+    title,
 )
 from poisson_repairs.collect._records import (
     BRANCH_NOT_NAME,
@@ -92,6 +95,17 @@ def read(
         confirmed=load_pairs(confirmed, kind="confirmed"),
         suggestions=load_pairs(suggested, kind="suggestions"),
     )
+
+
+def titles(checkout: str | os.PathLike[str], ids: Iterable[str]) -> dict[str, str]:
+    """The title of each landing named, from its commit's own message as git holds it."""
+    try:
+        with Git(os.fspath(checkout), environ=os.environ) as git:
+            git.open()
+            commits = read_commits(git, ids)
+    except CollectError as error:
+        raise _own(error) from None
+    return {ident: title(commit.message) for ident, commit in commits.items()}
 
 
 def confirm(

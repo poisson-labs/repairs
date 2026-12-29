@@ -158,3 +158,33 @@ def test_c8_97_a_curve_shorter_than_a_week_prints_its_last_day_alone() -> None:
     assert lines[-1] == r.sentence(8)
     assert [r.whole_numbers(row) for row in lines[:-1]] == [[2]]
     assert r.share(shares[2]) in lines[0]
+
+
+NO_DAY = "No change has gone a whole day without a repair yet, so there is no share."
+
+
+def test_c8_153_until_a_landing_goes_a_day_without_a_repair_there_is_a_sentence_and_no_share() -> None:
+    # A change repaired two hours after it: the report must not say 0.0% beside that repair. The
+    # curve reaches day 1 once the repair itself, unrepaired, is a day old: at 26 hours.
+    for age, there in ((23, True), (25, True), (26, False)):
+        given = r.inputs([r.landing(0, r.BASE, pr=1), r.landing(1, r.BASE + 2 * r.HOUR, pr=2, repairs=[1]), r.landing(2, r.BASE + age * r.HOUR, pr=3)])
+        curve = r.result(given)["curve"]
+        assert curve["days"] == ([0] if there else [0, 1]) and curve["repaired_share"][0] == 0.0, "the document's curve is what it was"
+        lines = printed(given)
+        if there:
+            assert lines == [NO_DAY]
+        else:
+            assert [r.whole_numbers(row) for row in lines[:-1]] == [[1]] and lines[-1] == r.sentence(8) and NO_DAY not in lines
+            assert r.share(curve["repaired_share"][1]) in lines[0] and curve["repaired_share"][1] > 0
+
+
+def test_c8_153_the_sentence_is_true_of_old_changes_each_repaired_within_hours() -> None:
+    # The oldest change is four and a half days old, so nothing may say that none is a day old.
+    given = r.inputs([r.landing(n, r.BASE + n * 12 * r.HOUR, pr=n + 1, repairs=[n] if n else []) for n in range(10)])
+    assert r.result(given)["curve"]["days"] == [0]
+    assert printed(given) == [NO_DAY] and "day old" not in NO_DAY
+
+
+def test_c8_153_a_run_that_gives_no_labeled_number_says_only_that() -> None:
+    given = r.offline(r.inputs([r.landing(0, r.BASE, pr=1)]))
+    assert printed(given) == [r.sentence(2)]

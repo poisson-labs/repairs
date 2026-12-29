@@ -20,6 +20,9 @@ PROG = "poisson-repairs"
 
 DESCRIPTION = "Which changes to a repository later needed a repair, read from its own history."
 
+#: The last line of the help, and of what the command prints when no command is given.
+START = "Start inside a git checkout with: poisson-repairs report --offline"
+
 COLLECT_DESCRIPTION = (
     "Read a branch's landings from git, and its pull requests from GitHub's API unless --offline "
     "is given, and write the landings document (poisson-graph.landings/1) to --out. Prints one "
@@ -36,8 +39,10 @@ REPORT_DESCRIPTION = (
 )
 
 CANDIDATES_DESCRIPTION = (
-    "Print pairs worth a look, one poisson-repairs.candidate/1 line each: a landing with no "
-    "repair link that rewrote lines of an earlier landing. Nothing printed here is counted."
+    "Print pairs worth a look: a landing with no repair link that rewrote lines of an earlier "
+    "landing. At a terminal each pair has both titles and the confirm command that records it; "
+    "into a pipe or a file it is one poisson-repairs.candidate/1 line. Nothing printed here is "
+    "counted, and a fix that only adds lines is never listed."
 )
 
 CONFIRM_DESCRIPTION = (
@@ -166,7 +171,7 @@ def _measured(command: argparse.ArgumentParser) -> None:
 
 
 def _parser() -> argparse.ArgumentParser:
-    parser = argparse.ArgumentParser(prog=PROG, description=DESCRIPTION)
+    parser = argparse.ArgumentParser(prog=PROG, description=DESCRIPTION, epilog=START)
     parser.add_argument("--version", action="version", version=f"{PROG} {__version__}")
     commands = parser.add_subparsers(dest="command", metavar="<command>")
 
@@ -395,7 +400,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         except SystemExit as stop:
             return stop.code if isinstance(stop.code, int) else 2
         if args.command is None:
-            parser.print_usage(sys.stderr)
+            parser.print_help(sys.stderr)
             return 2
         if args.command == "collect":
             from poisson_repairs.collect._command import run

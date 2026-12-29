@@ -3,8 +3,8 @@ files each changed per class, the lines of earlier landings each rewrote, and re
 
 Everything is read as bytes. Ids, numbers and status letters are ASCII; paths come from `-z`
 output and are decoded as UTF-8 with `surrogateescape`; a commit message is decoded as UTF-8
-with replacement and only its subject and its revert lines are read. No message, path or line
-of code is kept.
+with replacement and only its subject, its revert lines and, for a title, the paragraph after
+GitHub's own merge line are read. No message, path or line of code is kept.
 """
 
 from __future__ import annotations
@@ -39,6 +39,8 @@ DAY = 86_400
 
 _REVERT = re.compile(rb"This reverts commit ([0-9a-f]{40})\.")
 _REVERT_MERGE = re.compile(rb"This reverts commit ([0-9a-f]{40}), reversing")
+#: The subject of the message GitHub writes on a merge; the pull request's title comes after it.
+_GITHUB_MERGE = re.compile(r"Merge pull request #\d+ from \S+")
 _HUNK = re.compile(rb"@@ -(\d+)(?:,(\d+))? \+\d+(?:,\d+)? @@")
 _BLAME = re.compile(rb"([0-9a-f]{40}) (\d+) (\d+) (\d+)")
 _REGULAR = (b"100644", b"100755")
@@ -223,6 +225,16 @@ def subject(message: bytes) -> str:
             break
         first.append(line.strip())
     return " ".join(first)
+
+
+def title(message: bytes) -> str:
+    """The message's subject, or for the one GitHub writes on a merge the pull request's title:
+    the paragraph after the subject, when there is one."""
+    first = subject(message)
+    if _GITHUB_MERGE.fullmatch(first):
+        rest = message.replace(b"\r\n", b"\n").lstrip(b"\n").partition(b"\n\n")[2]
+        return subject(rest) or first
+    return first
 
 
 def reverts_in(message: bytes) -> set[str]:

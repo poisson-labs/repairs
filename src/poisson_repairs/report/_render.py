@@ -2,10 +2,13 @@
 
 from __future__ import annotations
 
+import datetime as dt
 import json
 from typing import Any
 
 from poisson_graph.defects import CLASSES
+
+from poisson_repairs.collect._records import near_miss_pulls
 
 from ._records import TOO_SMALL, Report
 
@@ -33,6 +36,7 @@ NO_MATURED_SIDE = "Too small to tell: one of the two periods has no change {W} d
 NOT_CATCHABLE = (
     "Too small to tell: with these counts even a fall to zero would not have been caught."
 )
+NO_DAY = "No change has gone a whole day without a repair yet, so there is no share."
 NO_CURVE_INTERVAL = "No interval is given for this curve."
 NO_RESULTS_FILE = (
     "No results file was read, so this report cannot say when the change was first declared."
@@ -44,6 +48,19 @@ NOT_INDEPENDENT = (
 )
 TOO_YOUNG = "A change younger than {W} days is not in any rate."
 NEEDS_THE_LINE = "A labeled rate depends on people writing the Repairs line."
+
+FIRST_RATE = (
+    "First rate: {day} at the earliest, with a change merged once the oldest is {W} days old."
+)
+WRITE_THE_LINE = (
+    "A near miss is not counted. In the pull request's description, write the line as "
+    '"Repairs #N", with a capital R and nothing else on it.'
+)
+
+RECORD_ONE = (
+    "poisson-repairs candidates lists pairs worth a look; poisson-repairs confirm <from> <to> "
+    "records a repair this report did not find."
+)
 
 #: The days the curve is printed at, with the window.
 CURVE_DAYS = (7, 14)
@@ -137,9 +154,24 @@ class _Page:
             f"Landings: {doc['landings']['all']}",
             f"Matured landings: {doc['landings']['matured']}",
         ]
+        day = self.first_day()
+        if day is not None:
+            lines.append(self.say(FIRST_RATE).replace("{day}", day))
         if doc["landings"]["with_pr"] is not None:
             lines.append(f"Landings tied to a pull request: {doc['landings']['with_pr']}")
         return lines
+
+    def first_day(self) -> str | None:
+        """The day the oldest landing is as old as the window, while no landing has matured. No
+        rate can come before a landing dated then: ages are counted to the newest landing."""
+        if self.doc["landings"]["matured"]:
+            return None
+        landings = self.report.inputs.collected.document.landings
+        try:
+            day = min(landing.at for landing in landings) + dt.timedelta(days=self.window)
+        except OverflowError:
+            return None
+        return day.astimezone(dt.UTC).date().isoformat()
 
     def family(self, heading: str, name: str) -> list[str]:
         value = self.doc[name]
@@ -165,7 +197,12 @@ class _Page:
         )
         lines.append(f"Unresolved lines: {len(unresolved)}" + (f" ({reasons})" if reasons else ""))
         if name == "labeled":
-            lines.append(f"Near misses: {value['near_misses']}")
+            pulls = ", ".join(f"#{n}" for n in near_miss_pulls(self.report.inputs.collected))
+            lines.append(f"Near misses: {value['near_misses']}" + (f" ({pulls})" if pulls else ""))
+            if value["near_misses"]:
+                lines.append(WRITE_THE_LINE)
+        if name == "confirmed" and not links:
+            lines.append(RECORD_ONE)
         for link in links:
             lines.append(
                 f"{self.landing(link.repairing)} repaired {self.landing(link.repaired)} "
@@ -217,6 +254,9 @@ class _Page:
         if curve is None:
             return [*lines, self.withheld]
         last = curve["days"][-1]
+        if last == 0:
+            # The share within zero days is 0.0% whatever was repaired on the day.
+            return [*lines, NO_DAY]
         days = [day for day in dict.fromkeys((*CURVE_DAYS, self.window)) if day <= last]
         for day in days or [last]:
             lines.append(f"By day {day}: {share(curve['repaired_share'][day])}")

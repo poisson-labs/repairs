@@ -4,6 +4,11 @@
 
 Which changes to a repository later needed a repair, read from its own history.
 
+A **landing** is one change as a branch took it: a merged pull request, or a commit pushed
+straight to the branch. It has **matured** once it is 30 days old, or as old as the window you
+set, counted to the branch's newest landing and not to today. Every rate here is a share of the
+matured landings.
+
 Poisson Repairs holds five parts: the collectors, which read one branch of a git repository, and
 its pull requests on GitHub, into a landings document that Poisson Graph's engine reads; the
 report, which turns that document into defect
@@ -54,44 +59,41 @@ and the dashboard, one HTML page drawn from the results file.
 ## A first run
 
 This reads the history of a git checkout, with git alone, and prints its report. It needs the
-install above and nothing else: no token and no connection. Run it in a checkout of your own,
-or in a clone of this repository:
+install above and nothing else: no token and no connection once there is a clone. Here is one of
+a small project whose history is finished, so your numbers will be the ones below:
 
-    git clone https://github.com/poisson-labs/repairs.git && cd repairs
-    poisson-repairs collect --offline --out ../landings.json
+    git clone https://github.com/sstephenson/bats.git && cd bats
     poisson-repairs report --offline
 
-`collect` writes the landings document beside the clone, not inside it, and prints one line. On
-a clone whose head was `d3278210`, it printed:
-
-    {"branch": "main", "github": "not_read", "head": "d3278210ab3a6944bfc2594ab09be390eb9c1d96", "landings": 6, "near_misses": 0, "releases": 0, "repo": "poisson-labs/repairs", "schema": "poisson-repairs.collect/1", "skipped_files": 0, "tags_skipped": 0, "with_pr": 0}
-
-and `report` printed, in full:
+It prints, in full:
 
     Repairs report
-    Repo: poisson-labs/repairs
-    Branch: main
-    Head: d3278210ab3a6944bfc2594ab09be390eb9c1d96
-    As of: 2026-12-11T01:10:22Z
+    Repo: sstephenson/bats
+    Branch: master
+    Head: 03608115df2071fff4eaaff1605768c275e5f81f
+    As of: 2016-02-19T18:28:02Z
     Window: 30 days
-    Landings: 6
-    Matured landings: 0
+    Landings: 91
+    Matured landings: 90
 
     Labeled repairs
     Labeled repairs were not read: this run did not read GitHub.
     No labeled number is given. A rate of zero would be wrong: with no pull request read, no Repairs line was seen.
 
     Reverts
-    No change is 30 days old yet, so there is no rate.
-    Repair share: 0.0% (0 of 6)
-    Links: 0
+    Defect rate: 2.2% (2 of 90), 95% interval 0.6% to 7.7%
+    Repair share: 2.2% (2 of 91)
+    Links: 2
     Unresolved lines: 0
+    cb658ba91ff53378bac2bfa0405f0026965c3d19 repaired 07bdee33a11fe790e7fcd78f1034ce086a603509 after 0.2 days
+    417acfff6600d4f26f40cf077e8e8c8086dbeb77 repaired cb658ba91ff53378bac2bfa0405f0026965c3d19 after 0.0 days
 
     Confirmed links
-    No change is 30 days old yet, so there is no rate.
-    Repair share: 0.0% (0 of 6)
+    Defect rate: 0.0% (0 of 90), 95% interval 0.0% to 4.1%
+    Repair share: 0.0% (0 of 91)
     Links: 0
     Unresolved lines: 0
+    poisson-repairs candidates lists pairs worth a look; poisson-repairs confirm <from> <to> records a repair this report did not find.
 
     Escapes
     Revert escapes: 0
@@ -101,21 +103,26 @@ and `report` printed, in full:
     Labeled repairs were not read: this run did not read GitHub.
 
     By class
-    product, reverts: No change is 30 days old yet, so there is no rate.
-    tests_ci, reverts: No change is 30 days old yet, so there is no rate.
-    docs, reverts: No change is 30 days old yet, so there is no rate.
+    product, reverts: 3.2% (2 of 63), 95% interval 0.9% to 10.9%
+    tests_ci, reverts: 0.0% (0 of 11), 95% interval 0.0% to 25.9%
+    docs, reverts: 0.0% (0 of 16), 95% interval 0.0% to 19.4%
 
     Limits
     Changes are not independent trials (one session can produce several), so each interval is the binomial's and may be too narrow.
     A change younger than 30 days is not in any rate.
     A labeled rate depends on people writing the Repairs line.
 
-The branch had six landings then: its first commit and five merged pull requests. None was 30
-days old, so no rate is given, and with GitHub not read no labeled repair is counted at all,
-rather than counted as zero. A clone taken later has a later head and more landings, and once
-its changes are 30 days old the report gives each rate with its interval. Without `--offline`,
-both commands also read the branch's pull requests from GitHub's API (see "GitHub" under
-`collect`).
+Two of the 90 matured landings were taken back: a merge was reverted about five hours later, and
+that revert was itself reverted three minutes after. That is a rate of 2.2%, counted from reverts
+alone, and with 90 landings the true rate may be anywhere from 0.6% to 7.7%. What every line means
+is under "`report`" below.
+
+Labeled repairs are the ones people write down, as a `Repairs #N` line in a pull request. This run
+did not read GitHub, so it says that none was looked for, rather than counting zero.
+
+Then run it in a checkout of your own. A branch younger than 30 days has no rate yet, and the
+report says from what day it can have one. Without `--offline` the report also reads the branch's
+pull requests from GitHub's API (see "GitHub" under `collect`).
 
 ## `collect`
 
@@ -226,7 +233,7 @@ The same for every command:
 |---|---|
 | 0 | done |
 | 1 | refused: one line, `poisson-repairs: <sentence>`, on standard error; nothing on standard output and nothing written |
-| 2 | the command line is wrong: the usage on standard error |
+| 2 | the command line is wrong: the usage on standard error, or with no command at all the whole help |
 
 An interrupt exits 130. A refusal's sentence is fixed text: it names no path, address, branch,
 tag, commit, person or token, and of a file's bad line it gives the line's number at most.
@@ -357,13 +364,13 @@ The blocks, in order. One marked "when" is left out otherwise.
 
 | heading | holds |
 |---|---|
-| `Repairs report` | the repo, the branch, the head, the time counted to, the window, and the counts of landings |
-| `Labeled repairs` | the defect rate, the repair share, the links, the `Repairs` lines that link to nothing and why, the near misses |
+| `Repairs report` | the repo, the branch, the head, the time counted to, the window, and the counts of landings; while none has matured, the day the first rate can come |
+| `Labeled repairs` | the defect rate, the repair share, the links, the `Repairs` lines that link to nothing and why, the near misses and the pull requests that hold them |
 | `Reverts` | the same for reverts |
 | `Confirmed links` | the same for confirmed pairs |
 | `Inferred from code alone` | when `--inferred` is given: the low and high rates and the range |
 | `Escapes` | one line per kind of evidence, with the releases that held an unrepaired landing or shipped its repair |
-| `Share repaired by day` | the labeled curve at days 7 and 14 and at the window, each only once a landing has been on the branch that long; on a branch younger than 7 days, the one day the curve reaches |
+| `Share repaired by day` | the labeled curve at days 7 and 14 and at the window, each only once a landing has been on the branch that long; on a branch younger than 7 days, the one day the curve reaches; a sentence in its place until a landing has gone a whole day without a repair |
 | `Periods` | when a process change is declared: each period's rate, and each comparison |
 | `By class` | the labeled and revert rates of product, tests and CI, and docs |
 | `By part of the system` | when a landing belongs to a part named in `poisson.toml`: the same per part |
@@ -373,7 +380,9 @@ The blocks, in order. One marked "when" is left out otherwise.
 These sentences are fixed text, with the window's own number:
 
 - `No change is 30 days old yet, so there is no rate.` in place of a rate with no matured
-  landing. A rate of 0 of 0 is never printed.
+  landing. A rate of 0 of 0 is never printed. The first block then says `First rate: <day> at the
+  earliest, with a change merged once the oldest is 30 days old.`: ages are counted to the
+  newest landing, so a rate needs a change merged on that day or later, not only the wait.
 - `Labeled repairs were not read: this run did not read GitHub.`, or with GitHub read `Labeled
   repairs were not read: no change on this branch is tied to a pull request.`, and after either
   `No labeled number is given. A rate of zero would be wrong: with no pull request read, no
@@ -385,7 +394,14 @@ These sentences are fixed text, with the window's own number:
   that a Repairs line names. It says nothing about your repository.
 - `Too small to tell: one of the two periods has no change 30 days old yet.` and `Too small to
   tell: with these counts even a fall to zero would not have been caught.`
-- `No interval is given for this curve.`
+- `A near miss is not counted. In the pull request's description, write the line as "Repairs #N",
+  with a capital R and nothing else on it.` after a count of near misses that is not zero. The
+  numbers in brackets beside the count are the pull requests to open.
+- `poisson-repairs candidates lists pairs worth a look; poisson-repairs confirm <from> <to>
+  records a repair this report did not find.` under `Confirmed links`, when there are none.
+- `No interval is given for this curve.`, or in place of the curve, `No change has gone
+  a whole day without a repair yet, so there is no share.`, while every landing is less than a day
+  old or was repaired within its first day.
 - `No results file was read, so this report cannot say when the change was first declared.` and
   `This change was declared after it took effect.`
 - Under `Limits`: that changes are not independent trials, so each interval is the binomial's
@@ -487,14 +503,31 @@ missed, and nothing is counted until a person confirms it.
     poisson-repairs candidates [--checkout <dir>] [--repo <owner/name>] [--branch <name>]
                                [--offline] [--token-env <NAME>]
 
-prints pairs worth a look, one `poisson-repairs.candidate/1` object per line: for each landing
-that is the repairing side of no link, each earlier landing it rewrote at least `min_lines`
-product or test lines of, no more than the window apart.
+prints pairs worth a look: for each landing that is the repairing side of no link, each earlier
+landing it rewrote at least `min_lines` product or test lines of, no more than the window apart.
+**A fix that only adds lines is never
+listed:** it rewrites nothing, so nothing in the history ties it to the change it mends. Record
+such a fix by hand, with `confirm`.
+
+At a terminal each pair is printed for a person, with the title of each side:
+
+    Later:   3f0c5b7e21aa (#12) Correct the till's total
+    Earlier: 9a41d0c2be88 (#9) Add the till
+    5 lines rewritten, 1.0 days apart. If the later one repaired the earlier:
+    poisson-repairs confirm 3f0c... 9a41...
+
+with both ids in full in the last line, which is the command to run. A title is the first line of
+the landing's commit message, or the pull request's title when that message is the one GitHub
+writes on a merge. It is text from the repository: a control character in it, or one that turns
+text round, is printed as `?`, and a title is cut at 100 characters.
+
+Into a pipe or a file, each pair is one line and holds no title:
 
     {"days": 1.0, "from": "3f0c...", "from_pr": 12, "lines": 5, "schema": "poisson-repairs.candidate/1", "to": "9a41...", "to_pr": 9}
 
-It prints ids, pull request numbers and counts, and no title, body, path or code. With no pair it
-prints nothing and exits 0.
+That is one `poisson-repairs.candidate/1` object per line: ids, pull request numbers and counts,
+and no title, body, path or code. With no pair nothing is printed, and at a terminal
+`No pair to look at.`; the exit code is 0 either way.
 
     poisson-repairs confirm <from> <to> [--checkout <dir>] [--branch <name>]
 
@@ -639,7 +672,8 @@ refused). Its name must be 1 to 200 ASCII letters, digits, `.`, `_`, `-` and `/`
 written into the workflow in single quotes with nothing to escape. The results branch,
 `poisson-repairs`, is refused as the branch to measure: `append` never measures the branch it
 writes to, so that workflow would fail on every push. `init` reads nothing of
-GitHub and runs no git command but `rev-parse` and `symbolic-ref`. It prints one line per file.
+GitHub and runs no git command but `rev-parse` and `symbolic-ref`. It prints one line per file,
+and then the commands that draw a page of the numbers once the Action has run.
 Commit both files on the measured branch to start the Action.
 
 **The workflow** runs on `push` to the measured branch only, so on every merge, and on no other
@@ -678,7 +712,9 @@ limits which actions may run has to allow `actions/checkout`, `actions/setup-pyt
 `poisson-labs/repairs`. A local run is different: without a token GitHub does not show a
 private repository, and `report`, `collect` and `append` are refused with a sentence that says
 so. Set `GITHUB_TOKEN` (or the variable `--token-env` names) to a token that can read the
-repository's pull requests and issues, or pass `--offline`.
+repository's pull requests and issues. Without one, `report` and `collect` still read the
+history with `--offline`; `append` takes no `--offline`, and writes no line that GitHub was not
+read for.
 
 **The version it installs.** The Action installs `poisson-repairs==0.1.0` from PyPI, the first
 release, so the workflow that `init` writes runs from 0.1.0 on. The workflow names the Action by
@@ -958,10 +994,22 @@ writes it.
 
 No path has a default: the command reads the files it is given and nothing else. It reads no
 environment variable, runs no program, `git` included, and opens no connection. On success it
-prints one line, `Wrote the dashboard from <n> results lines.`, and never a path.
+prints one line, `Wrote the dashboard from <n> results lines.` (`1 results line` for one), and never a path.
 
-    git show origin/poisson-repairs:results.jsonl > ../results.jsonl
+After the Action's first run, in the checkout:
+
+    git fetch origin poisson-repairs
+    git show FETCH_HEAD:results.jsonl > ../results.jsonl
     poisson-repairs dashboard --from ../results.jsonl --out ../repairs.html
+
+The first line is needed each time there are new numbers: a clone holds the results branch only
+as it was when last fetched, and a clone of a single branch does not hold it at all.
+
+For a repository GitHub does not show to you, or one that is not on GitHub, a page can be drawn
+from git alone. Its one line has no labeled repairs, and the page says so:
+
+    poisson-repairs report --offline --json > ../offline.jsonl
+    poisson-repairs dashboard --from ../offline.jsonl --out ../repairs.html
 
 ### What the page shows
 
@@ -970,10 +1018,10 @@ changes and versions. Then, each under its own heading:
 
 | section | holds |
 |---|---|
-| Labeled repairs, Reverts, Confirmed links | for each kind of evidence on its own: the latest line's defect rate with its interval, its repair share, a chart of the rate on every results line, and its unresolved lines by reason |
+| Labeled repairs, Reverts, Confirmed links | for each kind of evidence on its own: the latest line's defect rate with its interval, its repair share, a chart of the rate on every results line, and its unresolved lines by reason, or the count alone when there are none |
 | Inferred from code alone | when any line was computed with `--inferred`: the low and high rates, the range, and their chart |
 | Escapes | per kind of evidence, the count and each release's two counts |
-| Share repaired by day | the labeled curve at days 7, 14 and the window, each only once a landing has been on the branch that long (on a younger branch, the one day the curve reaches), and its step chart once the curve reaches day 1 |
+| Share repaired by day | the labeled curve at days 7, 14 and the window, each only once a landing has been on the branch that long (on a younger branch, the one day the curve reaches), and its step chart; until a landing has gone a whole day without a repair, one sentence in their place |
 | Periods | when a process change is declared: each period's rate, and each change against the period before it with its word, p-values, interval and the smallest fall it could have caught |
 | By class, By part of the system | the labeled and revert rates of each class and each part |
 | Every results line, Links | every line's numbers and every link, each in a table that stays closed until opened |
@@ -1003,7 +1051,8 @@ is thinned, sampled or left out, and the page grows by a fixed amount per line: 
 The page is one file of HTML, ASCII only, with inline SVG charts drawn when it is written. It
 has no script, no link, no image, no font and no form, and its content security policy
 (`default-src 'none'; style-src 'unsafe-inline'`) forbids every load. It opens from disk with no
-server. Every name taken from the results file (a branch, a tag, a part of the system, a process
+server. In a narrow window a wide table scrolls inside its own section, and the page itself does
+not move sideways. Every name taken from the results file (a branch, a tag, a part of the system, a process
 change's name) is escaped as text and is never written into an attribute.
 
 ### What it refuses
@@ -1018,7 +1067,8 @@ names an option or a line number, never a path and nothing of what a file holds.
 | the results file does not end in a newline | its last line is not whole |
 | a line was written by a newer `poisson-repairs` | its schema number is above 1 |
 | the file is not a results file | a landings document, a by-model or cost document, or a line of another command given to `--from` |
-| no line for this repo and branch | an empty file, or a `--repo` and `--branch` the file does not hold |
+| the results file is empty | a file of no bytes, as `git show` leaves when the results branch was not fetched |
+| no line for this repo and branch | a `--repo` and `--branch` the file does not hold |
 | more than one repo or branch | pass `--repo` and `--branch` |
 | a private document cannot be read, is of another kind, is newer, or is for another repo or branch | `--private` and `--cost`, each at most 16 MiB. A by-model document must name the same repo and branch; a cost document, which holds no branch, the same repo. Both name the repo without its owner, so two repos of one name under two owners are not told apart |
 | a private page inside a git checkout | below |

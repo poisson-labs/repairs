@@ -1,5 +1,5 @@
 """The curve's chart: a step line across then up, drawn to the digit, with its own axis and no
-other mark; and no chart for a curve of one day (C8.146)."""
+other mark; and one sentence in place of a curve of day 0 alone (C8.146)."""
 
 from __future__ import annotations
 
@@ -71,16 +71,19 @@ def test_c8_146_the_steps_follow_the_rule_for_any_curve(shares: list[float], top
     assert sorted(db.labels(svg, "axis")) == sorted(["day 0", f"day {last}", "days since merge", *db.scale_labels(top)])
 
 
-def test_c8_146_a_curve_of_one_day_has_its_table_row_and_no_chart() -> None:
-    page = db.page([db.rich(0), db.rich(1, curve=db.curve([0.0]))])
-    section = page.section("curve")
-    assert section.tags() == ["h2", "table", "p"]
-    assert page.table("curve").rows == [["0", "0.0%"]]
-    assert page.charts("curve") == []
-    # The earlier line's longer curve is not drawn in its place.
-    assert "curve-chart" not in page.raw
-    page = db.page([db.rich(0), db.rich(1, curve=db.curve([0.125]))])
-    assert page.table("curve").rows == [["0", "12.5%"]] and page.charts("curve") == []
+def test_c8_146_a_curve_of_day_0_alone_is_one_sentence_and_no_table_or_chart() -> None:
+    # The share within zero days says nothing of a repair made that day, whatever it is.
+    for share in (0.0, 0.125):
+        page = db.page([db.rich(0), db.rich(1, curve=db.curve([share]))])
+        section = page.section("curve")
+        assert section.tags() == ["h2", "p"]
+        assert section.one("p").text == db.NO_DAY
+        assert page.charts("curve") == []
+        # The earlier line's longer curve is not drawn in its place.
+        assert "curve-chart" not in page.raw
+    # With one whole day there is a row again.
+    page = db.page([db.rich(0), db.rich(1, curve=db.curve([0.0, 0.125]))])
+    assert page.table("curve").rows == [["1", "12.5%"]] and len(page.charts("curve")) == 1
 
 
 def test_c8_146_the_curve_drawn_is_the_latest_line_s() -> None:

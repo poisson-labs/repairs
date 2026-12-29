@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import json
+import unicodedata
+from collections.abc import Mapping, Sequence
 
 from poisson_graph import defects as d
 
@@ -73,3 +75,45 @@ def to_line(candidate: Candidate) -> str:
         "lines": candidate.lines,
     }
     return json.dumps(value, sort_keys=True, ensure_ascii=True, allow_nan=False)
+
+
+# --- at a terminal ------------------------------------------------------------------------------
+
+NO_PAIR = "No pair to look at."
+NEVER_LISTED = (
+    "A fix that only adds lines is never listed: record one with poisson-repairs confirm "
+    "<from> <to>."
+)
+
+#: What a title may not give a terminal: control characters, the characters that turn text round
+#: or join it unseen, halves of a pair, and line and paragraph separators.
+_NOT_TEXT = frozenset({"Cc", "Cf", "Cs", "Zl", "Zp"})
+_TITLE_MAX = 100
+
+
+def shown(title: str) -> str:
+    """A title as a terminal is given it: a space for a tab, `?` for each character that is not
+    text, and at most 100 characters."""
+    text = "".join(
+        "?" if unicodedata.category(one) in _NOT_TEXT else one for one in title.replace("\t", " ")
+    )
+    return text if len(text) <= _TITLE_MAX else text[: _TITLE_MAX - 3] + "..."
+
+
+def to_text(found: Sequence[Candidate], titles: Mapping[str, str]) -> str:
+    """The pairs as a person reads them: the title of each side, and the command that records the
+    pair. A title is text from the repository and goes through `shown`."""
+
+    def side(ident: str, pull: int | None) -> str:
+        number = "" if pull is None else f" (#{pull})"
+        return f"{ident[:12]}{number} {shown(titles[ident])}"
+
+    parts = [
+        f"Later:   {side(one.repairing, one.repairing_pr)}\n"
+        f"Earlier: {side(one.repaired, one.repaired_pr)}\n"
+        f"{one.lines} {'line' if one.lines == 1 else 'lines'} rewritten, "
+        f"{format(one.days, '.1f')} days apart. If the later one repaired the earlier:\n"
+        f"poisson-repairs confirm {one.repairing} {one.repaired}\n"
+        for one in found
+    ]
+    return "\n".join([*(parts or [NO_PAIR + "\n"]), NEVER_LISTED + "\n"])

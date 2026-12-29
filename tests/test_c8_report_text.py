@@ -268,7 +268,8 @@ def expected_sentences(doc: dict[str, Any], *, inferred: bool, changes: bool) ->
     if inferred:
         want |= {4, 5}
     if read:
-        want.add(8)
+        if doc["curve"]["days"] != [0]:
+            want.add(8)
         comparisons = doc["comparisons"]
         if any(item["p"] is None for item in comparisons):
             want.add(6)

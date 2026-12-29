@@ -32,6 +32,7 @@ from poisson_repairs.report._render import (
     HINDSIGHT,
     NEEDS_THE_LINE,
     NO_CURVE_INTERVAL,
+    NO_DAY,
     NO_LABELED_NUMBER,
     NO_MATURED_SIDE,
     NO_PULL_REQUEST,
@@ -90,6 +91,9 @@ _NEWER_LINE = (
     "Line {n} of the results file was written by a newer poisson-repairs; upgrade to read it."
 )
 _EMPTY = "The results file has no line for this repo and branch."
+_EMPTY_FILE = (
+    "The results file is empty: fetch the results branch and write the file from it again."
+)
 _SEVERAL = "The results file holds more than one repo or branch; pass --repo and --branch."
 _SERIES = "--repo must be owner/name and --branch a branch name."
 _KIND = {
@@ -108,11 +112,15 @@ _CHECKOUT = (
 _OUT = "The dashboard could not be written; the folder given to --out must exist and be writable."
 _OUT_IS_INPUT = "--out names a file that is also an input."
 
-_WROTE = "Wrote the dashboard from {n} results lines.\n"
+_WROTE = "Wrote the dashboard from {lines}.\n"
 _WROTE_PRIVATE = (
-    "Wrote the private dashboard from {n} results lines. It holds model data: keep it out of "
-    "any repo.\n"
+    "Wrote the private dashboard from {lines}. It holds model data: keep it out of any repo.\n"
 )
+
+
+def _results_lines(count: int) -> str:
+    return "1 results line" if count == 1 else f"{count} results lines"
+
 
 # --- the page's own sentences ---------------------------------------------------------------------
 
@@ -718,6 +726,8 @@ def load_results(text: str | bytes, *, repo: str | None, branch: str | None) -> 
     if pieces[-1]:
         raise _read_cut_line(pieces[-1], len(pieces))
 
+    if not lines:
+        raise _refuse("empty", _EMPTY_FILE)
     if repo is None or branch is None:
         if len({(line["repo"].lower(), line["branch"]) for line in lines}) > 1:
             raise _refuse("several", _SEVERAL)
@@ -922,7 +932,9 @@ def run(
         sys.stderr.write(f"{_local.PROG}: {refusal}\n")
         sys.stderr.flush()
         return 1
-    _local.say((_WROTE_PRIVATE if written.private else _WROTE).format(n=written.lines))
+    _local.say(
+        (_WROTE_PRIVATE if written.private else _WROTE).format(lines=_results_lines(written.lines))
+    )
     return 0
 
 
@@ -1211,6 +1223,8 @@ class _Page:
         parts = [_para(f"Defect rate: {told}"), _para(repair_share)]
         if name == "labeled":
             parts.append(_para(f"Near misses: {family['near_misses']}"))
+        if not any(family["unresolved"].values()):
+            return [*parts, _para("Unresolved lines: 0"), *chart]
         parts.extend(chart)
         parts.append(
             _table(
@@ -1414,24 +1428,25 @@ class _Page:
             return [_para(self._withheld())]
         days, shares = curve["days"], curve["repaired_share"]
         last = days[-1]
+        if last == 0:
+            return [_para(NO_DAY)]
         shown = sorted({day for day in (*CURVE_DAYS, self.window) if day <= last}) or [last]
         parts = [
             _table(("Day", "Share repaired"), ((str(day), share(shares[day])) for day in shown))
         ]
-        if last > 0:
-            top = _top(shares)
-            steps = [f"M {_c(_LEFT)} {_c(_y(shares[0], top))}"]
-            for day in days[1:]:
-                x = _LEFT + (_RIGHT - _LEFT) * day / last
-                steps.append(f"H {_c(x)} V {_c(_y(shares[day], top))}")
-            inside = [
-                *_scale(top),
-                _words(_LEFT, _DOWN + 18, "axis", "day 0", "start"),
-                _words(_RIGHT, _DOWN + 18, "axis", f"day {last}", "end"),
-                _words((_LEFT + _RIGHT) / 2, _DOWN + 34, "axis", "days since merge", "middle"),
-                _path_of("rate", " ".join(steps)),
-            ]
-            parts.append(_svg("curve", "Share repaired by day, the latest line, by day", inside))
+        top = _top(shares)
+        steps = [f"M {_c(_LEFT)} {_c(_y(shares[0], top))}"]
+        for day in days[1:]:
+            x = _LEFT + (_RIGHT - _LEFT) * day / last
+            steps.append(f"H {_c(x)} V {_c(_y(shares[day], top))}")
+        inside = [
+            *_scale(top),
+            _words(_LEFT, _DOWN + 18, "axis", "day 0", "start"),
+            _words(_RIGHT, _DOWN + 18, "axis", f"day {last}", "end"),
+            _words((_LEFT + _RIGHT) / 2, _DOWN + 34, "axis", "days since merge", "middle"),
+            _path_of("rate", " ".join(steps)),
+        ]
+        parts.append(_svg("curve", "Share repaired by day, the latest line, by day", inside))
         parts.append(_para(NO_CURVE_INTERVAL))
         return parts
 
@@ -1712,7 +1727,7 @@ class _Page:
             rows.append(row)
         return [
             "<details>",
-            f"<summary>The numbers behind the charts: {len(self.lines)} results lines</summary>",
+            f"<summary>The numbers behind the charts: {_results_lines(len(self.lines))}</summary>",
             _table(head, rows),
             "</details>",
         ]
@@ -1803,12 +1818,14 @@ p { margin: 0 0 10px 0; max-width: 72ch; }
 ul { margin: 0 0 10px 0; padding: 0 0 0 20px; max-width: 72ch; }
 li { margin: 0 0 6px 0; }
 section {
+  overflow-x: auto;
   margin: 40px 0 0 0;
   padding: 20px 0 0 0;
   border-width: 1px 0 0 0;
   border-style: solid;
   border-color: var(--rule);
 }
+section:not(:last-child) > :last-child { margin-bottom: 0; }
 .private {
   margin: 0 0 16px 0;
   padding: 8px 12px;

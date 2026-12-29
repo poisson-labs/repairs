@@ -63,8 +63,18 @@ def test_c8_125_a_run_that_writes_a_private_page_prints_the_private_line(tmp_pat
     given = {"--private": {"by_model": db.by_model()}, "--cost": {"cost": db.cost()}, "both": {"by_model": db.by_model(), "cost": db.cost()}}[case]
     made = db.Files(tmp_path, [db.rich(0)], **given)
     done = run(made)
-    assert (done.code, done.raw_out, done.raw_err) == (0, b"Wrote the private dashboard from 1 results lines. It holds model data: keep it out of any repo.\n", b"")
+    assert (done.code, done.raw_out, done.raw_err) == (0, b"Wrote the private dashboard from 1 results line. It holds model data: keep it out of any repo.\n", b"")
     assert made.out.read_bytes() == db.html_of([db.rich(0)], **given).encode("ascii")
+
+
+def test_c8_160_one_line_is_one_results_line_in_the_command_and_on_the_page(tmp_path: Path) -> None:
+    for count, words in ((1, "1 results line"), (2, "2 results lines")):
+        lines = [db.rich(n) for n in range(count)]
+        made = db.Files(tmp_path / str(count), lines)
+        assert run(made).raw_out == f"Wrote the dashboard from {words}.\n".encode("ascii")
+        private = db.Files(tmp_path / f"private-{count}", lines, by_model=db.by_model())
+        assert run(private).raw_out == f"Wrote the private dashboard from {words}. It holds model data: keep it out of any repo.\n".encode("ascii")
+        assert db.page(lines).section("lines").one("summary").text == f"The numbers behind the charts: {words}"
 
 
 def test_c8_125_the_count_printed_is_the_series_and_the_two_options_choose_it(tmp_path: Path) -> None:
@@ -129,7 +139,7 @@ REFUSALS: dict[str, tuple[str, Callable[[Path], db.Files], Callable[[db.Files], 
     "results: a line that is not JSON": ("results", lambda root: db.Files(root, db.text([db.line(0), "QXBADLINE not json", db.line(2)])), lambda made: [], db.BAD_LINE.format(n=2)),
     "results: no final newline": ("results", lambda root: db.Files(root, db.text([db.line(0), db.line(1)])[:-1]), lambda made: [], db.NO_NEWLINE),
     "newer_results": ("newer_results", lambda root: db.Files(root, [db.line(0), db.line(1), db.line(2, schema="poisson-repairs.result/2")]), lambda made: [], db.NEWER_LINE.format(n=3)),
-    "empty: no byte": ("empty", lambda root: db.Files(root, b""), lambda made: [], db.EMPTY),
+    "empty: no byte": ("empty", lambda root: db.Files(root, b""), lambda made: [], db.EMPTY_FILE),
     "empty: no line of the series asked for": ("empty", lambda root: db.Files(root), lambda made: ["--repo", "acme/store", "--branch", "main"], db.EMPTY),
     "several": ("several", lambda root: db.Files(root, [db.line(0), db.line(1, branch="develop")]), lambda made: [], db.SEVERAL),
     "series: a repo that is no slug": ("series", lambda root: db.Files(root), lambda made: ["--repo", "shop", "--branch", "main"], db.SERIES),

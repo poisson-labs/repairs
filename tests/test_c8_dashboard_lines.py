@@ -51,9 +51,9 @@ def test_c8_126_a_whole_file_reads() -> None:
 
 
 def test_c8_126_a_file_of_no_bytes_is_empty() -> None:
-    assert db.refusal(lambda: db.load(b"")) == ("empty", db.EMPTY)
-    assert db.refusal(lambda: db.load("")) == ("empty", db.EMPTY)
-    assert db.refusal(lambda: db.load(b"", repo="acme/shop", branch="main")) == ("empty", db.EMPTY)
+    assert db.refusal(lambda: db.load(b"")) == ("empty", db.EMPTY_FILE)
+    assert db.refusal(lambda: db.load("")) == ("empty", db.EMPTY_FILE)
+    assert db.refusal(lambda: db.load(b"", repo="acme/shop", branch="main")) == ("empty", db.EMPTY_FILE)
 
 
 @pytest.mark.parametrize("where", WHERE)
