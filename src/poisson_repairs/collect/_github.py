@@ -23,7 +23,7 @@ from ._records import (
     GITHUB_TOO_LARGE,
     CollectError,
     GitHubAccess,
-    github_access,
+    NotShown,
     github_rate_limit,
     github_status,
     is_id,
@@ -64,6 +64,7 @@ class Reader:
             "X-GitHub-Api-Version": "2022-11-28",
             "User-Agent": f"poisson-repairs/{__version__}",
         }
+        self._token = access.token is not None
         if access.token is not None:
             self._headers["Authorization"] = f"Bearer {access.token}"
 
@@ -111,9 +112,10 @@ class Reader:
             status == 403
             and (headers.get("x-ratelimit-remaining") == "0" or "retry-after" in headers)
         ):
-            raise CollectError(github_rate_limit(status), reason="github_rate_limit")
+            sentence = github_rate_limit(status, token=self._token)
+            raise CollectError(sentence, reason="github_rate_limit")
         if first and status in (401, 403, 404):
-            raise CollectError(github_access(status), reason="github_access")
+            raise NotShown(status, token=self._token)
         if lookup and status in ABSENT:
             raise _Gone
         if status != 200:

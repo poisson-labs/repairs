@@ -66,6 +66,16 @@ class CollectError(Exception):
         self.reason = reason
 
 
+class NotShown(CollectError):
+    """GitHub does not show the repository: the status it answered and whether a token was sent.
+    Its text names `--offline`; a command that takes none words it again from the two."""
+
+    def __init__(self, status: int, *, token: bool) -> None:
+        super().__init__(github_access(status, token=token), reason="github_access")
+        self.status = status
+        self.token = token
+
+
 @dataclass(frozen=True, kw_only=True)
 class GitHubAccess:
     """Where GitHub's API is and the token to send it. The token is never shown."""
@@ -104,7 +114,8 @@ class Collected:
 
 # --- the sentences ------------------------------------------------------------------------------
 #
-# Each is fixed text. The only parts that vary are a three-digit HTTP status and counts.
+# Each is fixed text. The only parts that vary are a three-digit HTTP status and counts, and
+# whether a token was given.
 
 NOT_A_CHECKOUT = "the checkout folder does not exist or is not inside a git repository."
 GIT_MISSING = "git was not found on the path; git 2.24 or newer is needed."
@@ -146,18 +157,33 @@ API_URL = (
 OUT = "the file given to --out could not be written."
 
 
-def github_access(status: int) -> str:
+def github_access(status: int, *, token: bool, offline: bool = True) -> str:
+    """`offline` is whether the command takes `--offline`; `append` does not."""
+    whom, way = (
+        ("to this token", "pass a token that can read it")
+        if token
+        else (
+            "without a token",
+            "set GITHUB_TOKEN, or the variable --token-env names, to a token that can read it",
+        )
+    )
+    if not offline:
+        rest = (
+            ". append writes no line without GitHub; report --offline reads the branch without it."
+        )
+    else:
+        rest = ", or --offline." if token else ", or pass --offline."
     return (
-        f"GitHub answered {status}: it does not show this repository to this token. The "
-        "repository may be private or its name wrong; pass a token that can read it, or "
-        "--offline."
+        f"GitHub answered {status}: it does not show this repository {whom}. The repository may "
+        f"be private or its name wrong; {way}{rest}"
     )
 
 
-def github_rate_limit(status: int) -> str:
+def github_rate_limit(status: int, *, token: bool) -> str:
+    whose = "for this token" if token else "without a token"
     return (
-        f"GitHub answered {status}: its rate limit for this token is reached; run again later, "
-        "or with a token."
+        f"GitHub answered {status}: its rate limit {whose} is reached; run again later, or with "
+        "a token."
     )
 
 

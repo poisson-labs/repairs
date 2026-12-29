@@ -32,6 +32,8 @@ from poisson_repairs.collect._records import (
     BRANCH_NOT_NAME,
     NOT_A_CHECKOUT,
     REPO_NOT_SLUG,
+    NotShown,
+    github_access,
     is_id,
     is_name,
     is_slug,
@@ -126,7 +128,8 @@ def append(
 
     Takes what `collect` takes. The line is computed with GitHub read, inference off and the
     settings committed at the head; with `github` None it is refused (`not_read`). A refusal of
-    `collect` or of the report passes through unchanged."""
+    `collect` or of the report passes through unchanged, but for the sentence of a
+    repository GitHub does not show: `collect`'s names an option this takes none of."""
     return run(checkout, repo=repo, branch=branch, github=github, to=to)[0]
 
 
@@ -210,7 +213,11 @@ class _Run:
             return Appended(head=self.head, written=False, line=found), None
 
         # GitHub is read once; a retry computes the line again against the file as it then is.
-        inputs = read(self.folder, repo=repo, branch=branch, github=github, suggestions=False)
+        try:
+            inputs = read(self.folder, repo=repo, branch=branch, github=github, suggestions=False)
+        except NotShown as error:
+            sentence = github_access(error.status, token=error.token, offline=False)
+            raise CollectError(sentence, reason=error.reason) from None
         head = inputs.collected.document.head
         if head is None:
             raise ReportError(EMPTY, reason="empty")

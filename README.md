@@ -683,7 +683,9 @@ limits which actions may run has to allow `actions/checkout`, `actions/setup-pyt
 `poisson-labs/repairs`. A local run is different: without a token GitHub does not show a
 private repository, and `report`, `collect` and `append` are refused with a sentence that says
 so. Set `GITHUB_TOKEN` (or the variable `--token-env` names) to a token that can read the
-repository's pull requests and issues, or pass `--offline`.
+repository's pull requests and issues. Without one, `report` and `collect` still read the
+history with `--offline`; `append` takes no `--offline`, and writes no line that GitHub was not
+read for.
 
 **The version it installs.** The Action installs `poisson-repairs==0.1.0` from PyPI, the first
 release, so the workflow that `init` writes runs from 0.1.0 on. The workflow names the Action by
