@@ -36,6 +36,7 @@ NO_MATURED_SIDE = "Too small to tell: one of the two periods has no change {W} d
 NOT_CATCHABLE = (
     "Too small to tell: with these counts even a fall to zero would not have been caught."
 )
+NO_DAY = "No change has gone a whole day without a repair yet, so there is no share."
 NO_CURVE_INTERVAL = "No interval is given for this curve."
 NO_RESULTS_FILE = (
     "No results file was read, so this report cannot say when the change was first declared."
@@ -253,6 +254,9 @@ class _Page:
         if curve is None:
             return [*lines, self.withheld]
         last = curve["days"][-1]
+        if last == 0:
+            # The share within zero days is 0.0% whatever was repaired on the day.
+            return [*lines, NO_DAY]
         days = [day for day in dict.fromkeys((*CURVE_DAYS, self.window)) if day <= last]
         for day in days or [last]:
             lines.append(f"By day {day}: {share(curve['repaired_share'][day])}")

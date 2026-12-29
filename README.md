@@ -368,7 +368,7 @@ The blocks, in order. One marked "when" is left out otherwise.
 | `Confirmed links` | the same for confirmed pairs |
 | `Inferred from code alone` | when `--inferred` is given: the low and high rates and the range |
 | `Escapes` | one line per kind of evidence, with the releases that held an unrepaired landing or shipped its repair |
-| `Share repaired by day` | the labeled curve at days 7 and 14 and at the window, each only once a landing has been on the branch that long; on a branch younger than 7 days, the one day the curve reaches |
+| `Share repaired by day` | the labeled curve at days 7 and 14 and at the window, each only once a landing has been on the branch that long; on a branch younger than 7 days, the one day the curve reaches; a sentence in its place until a landing has gone a whole day without a repair |
 | `Periods` | when a process change is declared: each period's rate, and each comparison |
 | `By class` | the labeled and revert rates of product, tests and CI, and docs |
 | `By part of the system` | when a landing belongs to a part named in `poisson.toml`: the same per part |
@@ -397,7 +397,9 @@ These sentences are fixed text, with the window's own number:
   numbers in brackets beside the count are the pull requests to open.
 - `poisson-repairs candidates lists pairs worth a look; poisson-repairs confirm <from> <to>
   records a repair this report did not find.` under `Confirmed links`, when there are none.
-- `No interval is given for this curve.`
+- `No interval is given for this curve.`, or in place of the curve, `No change has gone
+  a whole day without a repair yet, so there is no share.`, while every landing is less than a day
+  old or was repaired within its first day.
 - `No results file was read, so this report cannot say when the change was first declared.` and
   `This change was declared after it took effect.`
 - Under `Limits`: that changes are not independent trials, so each interval is the binomial's
@@ -1017,7 +1019,7 @@ changes and versions. Then, each under its own heading:
 | Labeled repairs, Reverts, Confirmed links | for each kind of evidence on its own: the latest line's defect rate with its interval, its repair share, a chart of the rate on every results line, and its unresolved lines by reason |
 | Inferred from code alone | when any line was computed with `--inferred`: the low and high rates, the range, and their chart |
 | Escapes | per kind of evidence, the count and each release's two counts |
-| Share repaired by day | the labeled curve at days 7, 14 and the window, each only once a landing has been on the branch that long (on a younger branch, the one day the curve reaches), and its step chart once the curve reaches day 1 |
+| Share repaired by day | the labeled curve at days 7, 14 and the window, each only once a landing has been on the branch that long (on a younger branch, the one day the curve reaches), and its step chart; until a landing has gone a whole day without a repair, one sentence in their place |
 | Periods | when a process change is declared: each period's rate, and each change against the period before it with its word, p-values, interval and the smallest fall it could have caught |
 | By class, By part of the system | the labeled and revert rates of each class and each part |
 | Every results line, Links | every line's numbers and every link, each in a table that stays closed until opened |

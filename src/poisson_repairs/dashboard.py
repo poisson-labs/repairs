@@ -32,6 +32,7 @@ from poisson_repairs.report._render import (
     HINDSIGHT,
     NEEDS_THE_LINE,
     NO_CURVE_INTERVAL,
+    NO_DAY,
     NO_LABELED_NUMBER,
     NO_MATURED_SIDE,
     NO_PULL_REQUEST,
@@ -1419,24 +1420,25 @@ class _Page:
             return [_para(self._withheld())]
         days, shares = curve["days"], curve["repaired_share"]
         last = days[-1]
+        if last == 0:
+            return [_para(NO_DAY)]
         shown = sorted({day for day in (*CURVE_DAYS, self.window) if day <= last}) or [last]
         parts = [
             _table(("Day", "Share repaired"), ((str(day), share(shares[day])) for day in shown))
         ]
-        if last > 0:
-            top = _top(shares)
-            steps = [f"M {_c(_LEFT)} {_c(_y(shares[0], top))}"]
-            for day in days[1:]:
-                x = _LEFT + (_RIGHT - _LEFT) * day / last
-                steps.append(f"H {_c(x)} V {_c(_y(shares[day], top))}")
-            inside = [
-                *_scale(top),
-                _words(_LEFT, _DOWN + 18, "axis", "day 0", "start"),
-                _words(_RIGHT, _DOWN + 18, "axis", f"day {last}", "end"),
-                _words((_LEFT + _RIGHT) / 2, _DOWN + 34, "axis", "days since merge", "middle"),
-                _path_of("rate", " ".join(steps)),
-            ]
-            parts.append(_svg("curve", "Share repaired by day, the latest line, by day", inside))
+        top = _top(shares)
+        steps = [f"M {_c(_LEFT)} {_c(_y(shares[0], top))}"]
+        for day in days[1:]:
+            x = _LEFT + (_RIGHT - _LEFT) * day / last
+            steps.append(f"H {_c(x)} V {_c(_y(shares[day], top))}")
+        inside = [
+            *_scale(top),
+            _words(_LEFT, _DOWN + 18, "axis", "day 0", "start"),
+            _words(_RIGHT, _DOWN + 18, "axis", f"day {last}", "end"),
+            _words((_LEFT + _RIGHT) / 2, _DOWN + 34, "axis", "days since merge", "middle"),
+            _path_of("rate", " ".join(steps)),
+        ]
+        parts.append(_svg("curve", "Share repaired by day, the latest line, by day", inside))
         parts.append(_para(NO_CURVE_INTERVAL))
         return parts
 
