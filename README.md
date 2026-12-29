@@ -59,44 +59,41 @@ and the dashboard, one HTML page drawn from the results file.
 ## A first run
 
 This reads the history of a git checkout, with git alone, and prints its report. It needs the
-install above and nothing else: no token and no connection. Run it in a checkout of your own,
-or in a clone of this repository:
+install above and nothing else: no token and no connection once there is a clone. Here is one of
+a small project whose history is finished, so your numbers will be the ones below:
 
-    git clone https://github.com/poisson-labs/repairs.git && cd repairs
-    poisson-repairs collect --offline --out ../landings.json
+    git clone https://github.com/sstephenson/bats.git && cd bats
     poisson-repairs report --offline
 
-`collect` writes the landings document beside the clone, not inside it, and prints one line. On
-a clone whose head was `d3278210`, it printed:
-
-    {"branch": "main", "github": "not_read", "head": "d3278210ab3a6944bfc2594ab09be390eb9c1d96", "landings": 6, "near_misses": 0, "releases": 0, "repo": "poisson-labs/repairs", "schema": "poisson-repairs.collect/1", "skipped_files": 0, "tags_skipped": 0, "with_pr": 0}
-
-and `report` printed, in full:
+It prints, in full:
 
     Repairs report
-    Repo: poisson-labs/repairs
-    Branch: main
-    Head: d3278210ab3a6944bfc2594ab09be390eb9c1d96
-    As of: 2026-12-11T01:10:22Z
+    Repo: sstephenson/bats
+    Branch: master
+    Head: 03608115df2071fff4eaaff1605768c275e5f81f
+    As of: 2016-02-19T18:28:02Z
     Window: 30 days
-    Landings: 6
-    Matured landings: 0
+    Landings: 91
+    Matured landings: 90
 
     Labeled repairs
     Labeled repairs were not read: this run did not read GitHub.
     No labeled number is given. A rate of zero would be wrong: with no pull request read, no Repairs line was seen.
 
     Reverts
-    No change is 30 days old yet, so there is no rate.
-    Repair share: 0.0% (0 of 6)
-    Links: 0
+    Defect rate: 2.2% (2 of 90), 95% interval 0.6% to 7.7%
+    Repair share: 2.2% (2 of 91)
+    Links: 2
     Unresolved lines: 0
+    cb658ba91ff53378bac2bfa0405f0026965c3d19 repaired 07bdee33a11fe790e7fcd78f1034ce086a603509 after 0.2 days
+    417acfff6600d4f26f40cf077e8e8c8086dbeb77 repaired cb658ba91ff53378bac2bfa0405f0026965c3d19 after 0.0 days
 
     Confirmed links
-    No change is 30 days old yet, so there is no rate.
-    Repair share: 0.0% (0 of 6)
+    Defect rate: 0.0% (0 of 90), 95% interval 0.0% to 4.1%
+    Repair share: 0.0% (0 of 91)
     Links: 0
     Unresolved lines: 0
+    poisson-repairs candidates lists pairs worth a look; poisson-repairs confirm <from> <to> records a repair this report did not find.
 
     Escapes
     Revert escapes: 0
@@ -106,21 +103,26 @@ and `report` printed, in full:
     Labeled repairs were not read: this run did not read GitHub.
 
     By class
-    product, reverts: No change is 30 days old yet, so there is no rate.
-    tests_ci, reverts: No change is 30 days old yet, so there is no rate.
-    docs, reverts: No change is 30 days old yet, so there is no rate.
+    product, reverts: 3.2% (2 of 63), 95% interval 0.9% to 10.9%
+    tests_ci, reverts: 0.0% (0 of 11), 95% interval 0.0% to 25.9%
+    docs, reverts: 0.0% (0 of 16), 95% interval 0.0% to 19.4%
 
     Limits
     Changes are not independent trials (one session can produce several), so each interval is the binomial's and may be too narrow.
     A change younger than 30 days is not in any rate.
     A labeled rate depends on people writing the Repairs line.
 
-The branch had six landings then: its first commit and five merged pull requests. None was 30
-days old, so no rate is given, and with GitHub not read no labeled repair is counted at all,
-rather than counted as zero. A clone taken later has a later head and more landings, and once
-its changes are 30 days old the report gives each rate with its interval. Without `--offline`,
-both commands also read the branch's pull requests from GitHub's API (see "GitHub" under
-`collect`).
+Two of the 90 matured landings were taken back: a merge was reverted about five hours later, and
+that revert was itself reverted three minutes after. That is a rate of 2.2%, counted from reverts
+alone, and with 90 landings the true rate may be anywhere from 0.6% to 7.7%. What every line means
+is under "`report`" below.
+
+Labeled repairs are the ones people write down, as a `Repairs #N` line in a pull request. This run
+did not read GitHub, so it says that none was looked for, rather than counting zero.
+
+Then run it in a checkout of your own. A branch younger than 30 days has no rate yet, and the
+report says from what day it can have one. Without `--offline` the report also reads the branch's
+pull requests from GitHub's API (see "GitHub" under `collect`).
 
 ## `collect`
 

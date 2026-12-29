@@ -13,6 +13,7 @@ tests/test_c8_confirm.py
 tests/test_c8_dashboard_private.py
 tests/test_c8_diff_settings.py
 tests/test_c8_document.py
+tests/test_c8_first_run.py
 tests/test_c8_git_settings.py
 tests/test_c8_github_addresses.py
 tests/test_c8_github_join.py
