@@ -1,4 +1,4 @@
-"""The family sections' unresolved tables, the escapes, the curve's table and the class table
+"""The family sections' unresolved lines, the escapes, the curve's table and the class table
 (C8.144)."""
 
 from __future__ import annotations
@@ -9,7 +9,10 @@ import pytest
 
 import repairs_dashboard as db
 
-COUNTS = {"labeled": (3, 0, 1, 0, 0, 12, 4), "revert": (0, 0, 0, 0, 7, 0, 0), "confirmed": (0, 0, 0, 0, 0, 0, 0)}
+COUNTS = {"labeled": (3, 0, 1, 0, 0, 12, 4), "revert": (0, 0, 0, 0, 7, 0, 0), "confirmed": (0, 0, 0, 0, 0, 1, 0)}
+
+#: What stands in the place of a table of seven zeros.
+NONE = "Unresolved lines: 0"
 
 
 def with_unresolved(made: dict[str, Any]) -> dict[str, Any]:
@@ -32,10 +35,26 @@ def test_c8_144_each_family_s_unresolved_table_has_the_seven_reasons_in_order_ze
     assert page.section(name).tags()[-1] == "table", "the table closes the section"
 
 
-def test_c8_144_the_unresolved_table_is_the_latest_line_s() -> None:
+def test_c8_158_with_none_unresolved_the_latest_line_has_the_count_and_no_table_of_reasons() -> None:
+    # An earlier line's reasons are not shown in the latest one's place.
     page = db.page([with_unresolved(db.rich(0)), db.rich(1)])
     for name in db.FAMILIES:
-        assert page.table(name).column("Lines") == ["0"] * 7
+        section = page.section(name)
+        assert page.tables(name) == [] and [one.text for one in section.all("p")].count(NONE) == 1
+        # The count stands with the section's other counts, above its chart.
+        before = section.tags()[:section.tags().index("svg")] if "svg" in section.tags() else section.tags()
+        assert before == ["h2", "p", "p", "p", "p"] or before == ["h2", "p", "p", "p"]
+        assert section.all("p")[len(before) - 2].text == NONE
+
+
+def test_c8_158_one_unresolved_line_of_any_reason_brings_the_whole_table_back() -> None:
+    for at, reason in enumerate(db.UNRESOLVED):
+        made = db.rich(0)
+        made["labeled"]["unresolved"] = {word: int(n == at) for n, word in enumerate(db.UNRESOLVED)}
+        page = db.page([made])
+        assert page.table("labeled").rows == [[word, str(int(word == reason))] for word in db.UNRESOLVED]
+        assert NONE not in [one.text for one in page.section("labeled").all("p")]
+        assert page.tables("revert") == [] and page.tables("confirmed") == []
 
 
 def test_c8_144_escapes_list_every_release_in_the_line_s_order_zeros_included() -> None:

@@ -1217,6 +1217,8 @@ class _Page:
         parts = [_para(f"Defect rate: {told}"), _para(repair_share)]
         if name == "labeled":
             parts.append(_para(f"Near misses: {family['near_misses']}"))
+        if not any(family["unresolved"].values()):
+            return [*parts, _para("Unresolved lines: 0"), *chart]
         parts.extend(chart)
         parts.append(
             _table(

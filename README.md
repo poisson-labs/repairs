@@ -1016,7 +1016,7 @@ changes and versions. Then, each under its own heading:
 
 | section | holds |
 |---|---|
-| Labeled repairs, Reverts, Confirmed links | for each kind of evidence on its own: the latest line's defect rate with its interval, its repair share, a chart of the rate on every results line, and its unresolved lines by reason |
+| Labeled repairs, Reverts, Confirmed links | for each kind of evidence on its own: the latest line's defect rate with its interval, its repair share, a chart of the rate on every results line, and its unresolved lines by reason, or the count alone when there are none |
 | Inferred from code alone | when any line was computed with `--inferred`: the low and high rates, the range, and their chart |
 | Escapes | per kind of evidence, the count and each release's two counts |
 | Share repaired by day | the labeled curve at days 7, 14 and the window, each only once a landing has been on the branch that long (on a younger branch, the one day the curve reaches), and its step chart; until a landing has gone a whole day without a repair, one sentence in their place |

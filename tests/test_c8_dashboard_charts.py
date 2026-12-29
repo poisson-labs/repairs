@@ -44,9 +44,9 @@ def test_c8_139_each_family_with_a_rate_on_some_line_has_one_chart_and_one_with_
         assert svg.get("role") == "img" and svg.get("aria-labelledby") == f"{name}-chart"
     assert page.chart("labeled").kids[0].text == "Labeled repairs, each results line from 2026-11-01 to 2026-11-03, UTC"
     assert page.chart("confirmed").kids[0].text == "Confirmed links, each results line from 2026-11-01 to 2026-11-03, UTC"
-    # The section's place for the chart: after its paragraphs and before its table.
-    assert page.section("labeled").tags() == ["h2", "p", "p", "p", "svg", "table"]
-    assert page.section("revert").tags() == ["h2", "p", "p", "table"]
+    # The section's place for the chart: after its paragraphs, the last of them the count of no unresolved line.
+    assert page.section("labeled").tags() == ["h2", "p", "p", "p", "p", "svg"]
+    assert page.section("revert").tags() == ["h2", "p", "p", "p"]
 
 
 def test_c8_139_the_coordinates_are_the_rule_s_to_the_written_digit() -> None:
