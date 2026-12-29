@@ -292,5 +292,5 @@ def test_c8_58_a_refusal_is_a_dashboard_error_whose_text_is_its_one_sentence() -
     m = db.dash()
     with pytest.raises(m.DashboardError) as caught:
         db.load(b"")
-    assert caught.value.reason == "empty" and str(caught.value) == db.EMPTY
+    assert caught.value.reason == "empty" and str(caught.value) == db.EMPTY_FILE
     assert json.dumps(caught.value.reason) == '"empty"'

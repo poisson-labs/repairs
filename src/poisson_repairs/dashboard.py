@@ -90,6 +90,9 @@ _NEWER_LINE = (
     "Line {n} of the results file was written by a newer poisson-repairs; upgrade to read it."
 )
 _EMPTY = "The results file has no line for this repo and branch."
+_EMPTY_FILE = (
+    "The results file is empty: fetch the results branch and write the file from it again."
+)
 _SEVERAL = "The results file holds more than one repo or branch; pass --repo and --branch."
 _SERIES = "--repo must be owner/name and --branch a branch name."
 _KIND = {
@@ -718,6 +721,8 @@ def load_results(text: str | bytes, *, repo: str | None, branch: str | None) -> 
     if pieces[-1]:
         raise _read_cut_line(pieces[-1], len(pieces))
 
+    if not lines:
+        raise _refuse("empty", _EMPTY_FILE)
     if repo is None or branch is None:
         if len({(line["repo"].lower(), line["branch"]) for line in lines}) > 1:
             raise _refuse("several", _SEVERAL)

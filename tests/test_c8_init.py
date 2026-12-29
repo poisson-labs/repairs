@@ -15,6 +15,12 @@ hub = a.hub  # the stand-in GitHub, as a fixture
 
 WORKFLOW, CONFIG = a.WORKFLOW_PATH, a.CONFIG_PATH
 
+#: The last line of every run: how to see the numbers the Action keeps.
+SEE = (
+    "To see the numbers after the first run: git fetch origin poisson-repairs && git show FETCH_HEAD:results.jsonl > ../results.jsonl"
+    " && poisson-repairs dashboard --from ../results.jsonl --out ../repairs.html"
+)
+
 
 def init(repo: w.Repo | Path, *args: Any, env: dict[str, str] | None = None, cwd: Any = None) -> w.Done:
     root = repo.root if isinstance(repo, w.Repo) else repo
@@ -22,11 +28,13 @@ def init(repo: w.Repo | Path, *args: Any, env: dict[str, str] | None = None, cwd
 
 
 def said(done: w.Done) -> list[str]:
-    """A run that was not refused: exit 0, nothing on standard error, one line for each file."""
+    """A run that was not refused: exit 0, nothing on standard error, one line for each file and
+    then the line that says how to see the numbers. Returns the two."""
     assert done.code == 0, (done.code, done.err)
     assert done.raw_err == b""
     assert done.out.endswith("\n")
     lines = done.out[:-1].split("\n")
+    assert len(lines) == 3 and lines.pop() == SEE
     assert len(lines) == 2 and all(line.strip() for line in lines) and lines[0] != lines[1], lines
     return lines
 

@@ -16,6 +16,7 @@ from ._records import (
     APPENDED,
     CONFIG_LEFT,
     CONFIG_WRITTEN,
+    SEE_THE_NUMBERS,
     WORKFLOW_LEFT,
     WORKFLOW_WRITTEN,
     AppendError,
@@ -62,7 +63,7 @@ def run_append(
 
 
 def run_init(*, checkout: str, branch: str | None) -> int:
-    """Prints one line for each of the two files."""
+    """Prints one line for each of the two files, then how to see the numbers."""
     try:
         done = init(checkout, branch=branch)
     except (AppendError, CollectError) as error:
@@ -70,5 +71,6 @@ def run_init(*, checkout: str, branch: str | None) -> int:
     lines = (
         WORKFLOW_WRITTEN if done.workflow_written else WORKFLOW_LEFT,
         CONFIG_WRITTEN if done.config_written else CONFIG_LEFT,
+        SEE_THE_NUMBERS,
     )
     return _print("".join(line + "\n" for line in lines))

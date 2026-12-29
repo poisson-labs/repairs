@@ -668,7 +668,8 @@ refused). Its name must be 1 to 200 ASCII letters, digits, `.`, `_`, `-` and `/`
 written into the workflow in single quotes with nothing to escape. The results branch,
 `poisson-repairs`, is refused as the branch to measure: `append` never measures the branch it
 writes to, so that workflow would fail on every push. `init` reads nothing of
-GitHub and runs no git command but `rev-parse` and `symbolic-ref`. It prints one line per file.
+GitHub and runs no git command but `rev-parse` and `symbolic-ref`. It prints one line per file,
+and then the commands that draw a page of the numbers once the Action has run.
 Commit both files on the measured branch to start the Action.
 
 **The workflow** runs on `push` to the measured branch only, so on every merge, and on no other
@@ -991,8 +992,20 @@ No path has a default: the command reads the files it is given and nothing else.
 environment variable, runs no program, `git` included, and opens no connection. On success it
 prints one line, `Wrote the dashboard from <n> results lines.`, and never a path.
 
-    git show origin/poisson-repairs:results.jsonl > ../results.jsonl
+After the Action's first run, in the checkout:
+
+    git fetch origin poisson-repairs
+    git show FETCH_HEAD:results.jsonl > ../results.jsonl
     poisson-repairs dashboard --from ../results.jsonl --out ../repairs.html
+
+The first line is needed each time there are new numbers: a clone holds the results branch only
+as it was when last fetched, and a clone of a single branch does not hold it at all.
+
+For a repository GitHub does not show to you, or one that is not on GitHub, a page can be drawn
+from git alone. Its one line has no labeled repairs, and the page says so:
+
+    poisson-repairs report --offline --json > ../offline.jsonl
+    poisson-repairs dashboard --from ../offline.jsonl --out ../repairs.html
 
 ### What the page shows
 
@@ -1050,7 +1063,8 @@ names an option or a line number, never a path and nothing of what a file holds.
 | the results file does not end in a newline | its last line is not whole |
 | a line was written by a newer `poisson-repairs` | its schema number is above 1 |
 | the file is not a results file | a landings document, a by-model or cost document, or a line of another command given to `--from` |
-| no line for this repo and branch | an empty file, or a `--repo` and `--branch` the file does not hold |
+| the results file is empty | a file of no bytes, as `git show` leaves when the results branch was not fetched |
+| no line for this repo and branch | a `--repo` and `--branch` the file does not hold |
 | more than one repo or branch | pass `--repo` and `--branch` |
 | a private document cannot be read, is of another kind, is newer, or is for another repo or branch | `--private` and `--cost`, each at most 16 MiB. A by-model document must name the same repo and branch; a cost document, which holds no branch, the same repo. Both name the repo without its owner, so two repos of one name under two owners are not told apart |
 | a private page inside a git checkout | below |

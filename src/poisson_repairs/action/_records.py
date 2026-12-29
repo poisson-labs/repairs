@@ -90,7 +90,8 @@ class Inited:
 
 # --- the sentences ------------------------------------------------------------------------------
 #
-# Each is fixed text and holds no slash but those of the two files `init` writes.
+# Each is fixed text and holds no slash but those of the two files `init` writes and, in the last
+# line `init` prints, of the two files a person writes beside the checkout.
 
 TO = (
     "the target is not one append writes to: give branch:<name>, a name of up to 200 letters, "
@@ -142,7 +143,7 @@ INIT_OUT = (
 APPENDED = "Appended one line for this head."
 ALREADY = "This head already has a line. Nothing was appended."
 
-#: What `init` prints, one line per file.
+#: What `init` prints: one line per file, then how to see the numbers.
 WORKFLOW_WRITTEN = (
     "Wrote .github/workflows/poisson-repairs.yml: commit it on the measured branch to append a "
     "line on every push."
@@ -154,3 +155,8 @@ CONFIG_WRITTEN = (
     "Wrote .poisson/repairs.toml: every line is a comment, so the defaults hold until one is set."
 )
 CONFIG_LEFT = "Left .poisson/repairs.toml as it was."
+SEE_THE_NUMBERS = (
+    "To see the numbers after the first run: git fetch origin poisson-repairs && git show "
+    "FETCH_HEAD:results.jsonl > ../results.jsonl && poisson-repairs dashboard --from "
+    "../results.jsonl --out ../repairs.html"
+)

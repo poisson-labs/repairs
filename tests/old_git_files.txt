@@ -41,5 +41,6 @@ tests/test_c8_result_document.py
 tests/test_c8_reverts.py
 tests/test_c8_rewrites.py
 tests/test_c8_roots_bytes.py
+tests/test_c8_see_the_numbers.py
 tests/test_c8_settings_tables.py
 tests/test_c8_workflow.py
