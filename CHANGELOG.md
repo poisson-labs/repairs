@@ -6,6 +6,57 @@ All notable changes to Poisson Repairs are written here. The format follows
 
 ## Unreleased
 
+## 0.1.1 — 2026-12-29
+
+Tested with: poisson-graph 0.2.5, poisson-prove 0.7.5, Python 3.11–3.14, git 2.24.0, 2.39.5 and
+2.56.1. The lowest versions allowed are still 0.1.2 and 0.7.1.
+
+**If a script reads the output:** `init` prints a third line, and the plain report has new lines,
+each named below. The results file and its schema, every `--json` document, the line `collect`
+prints, what `candidates` writes into a pipe or a file, every option and every exit code are as
+they were in 0.1.0.
+
+**If the Action runs in your repository,** it stays on 0.1.0 until its workflow names a later
+commit. The README says which line to change, under "`init` and the Action".
+
+### Added
+
+- `init` ends with a third line: the commands that fetch the results branch and draw a page of the
+  numbers.
+- `report` names the pull requests that hold near misses, as in `Near misses: 1 (#3)`, and says
+  how to write the line so that it counts.
+- `report`, while no landing is old enough for a rate, says from what day there can be one.
+- `report` names `candidates` and `confirm` when no link is confirmed.
+- `candidates`, at a terminal, prints each pair with both titles and the `confirm` command that
+  records it.
+- The help ends with a command to start with.
+
+### Changed
+
+- The Action installs poisson-repairs 0.1.1, with poisson-graph 0.2.5 and poisson-prove 0.7.5.
+- `poisson-repairs` with no command prints the whole help on standard error, where it printed the
+  usage line. It still exits 2.
+- `dashboard` shows the table of unresolved lines by reason only when a line is unresolved, and
+  `Unresolved lines: 0` otherwise.
+- The README's first run is of a small finished project, so it gives a rate, and its opening says
+  what a landing is.
+
+### Fixed
+
+- `append`, on a repository GitHub does not show, told you to pass `--offline`, an option it does
+  not take. It now says what to do instead.
+- No refusal speaks of "this token" when no token was given: `collect`, `report`, `candidates` and
+  `append` say that GitHub was read without one, and how to give one.
+- `report` and `dashboard` gave `0.0%` as the share repaired by day 0, whatever was repaired that
+  day. Until a landing has gone a whole day without a repair they say that there is no share yet.
+- `dashboard` says that the results file is empty when it is, and no longer that the file has no
+  line for this repo and branch.
+- The dashboard's page does not scroll sideways in a narrow window: a wide table scrolls inside
+  its own section.
+- `dashboard` writes `1 results line`, not `1 results lines`.
+- The README's way to the dashboard fetches the results branch first. Without that the file it
+  wrote was empty or out of date.
+
 ## 0.1.0 — 2026-12-14
 
 The first release.

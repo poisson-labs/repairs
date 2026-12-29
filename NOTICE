@@ -33,25 +33,27 @@ What the GitHub Action installs on a runner
 
 action.yml installs the packages pinned in action/requirements.txt into a virtual
 environment on the runner, then poisson-repairs itself. Two of them are the dependencies
-above, pinned at poisson-graph 0.1.2 and poisson-prove 0.7.1, both MIT. Each of the others
+above, pinned at poisson-graph 0.2.5 and poisson-prove 0.7.5, both MIT. Each of the others
 is a dependency of Prove or of one of Prove's dependencies; none is copied into this
 repository or the package. Each licence below was read from the
-licence file in that version's wheel on PyPI, read 2026-12-14, and each address is the
+licence file in that version's wheel on PyPI, read 2026-12-29, and each address is the
 project's own licence file.
 
-linkify-it-py 2.2.1
+linkify-it-py 2.2.3
 https://github.com/tsutsu3/linkify-it-py/blob/main/LICENSE
 Licence: MIT
 
     Copyright (c) 2020 tsutsu3
+    Copyright (c) 2015 Vitaly Puzrin.
 
-markdown-it-py 4.3.0
+markdown-it-py 4.4.0
 https://github.com/executablebooks/markdown-it-py/blob/master/LICENSE
-Licence: MIT
+Licence: MIT (the wheel also carries markdown-it's own licence file, MIT too)
 
     Copyright (c) 2020 ExecutableBookProject
+    Copyright (c) 2014 Vitaly Puzrin, Alex Kocharin.
 
-mdit-py-plugins 0.7.0
+mdit-py-plugins 0.8.0
 https://github.com/executablebooks/mdit-py-plugins/blob/master/LICENSE
 Licence: MIT
 
@@ -63,14 +65,14 @@ Licence: MIT
 
     Copyright (c) 2015 Vitaly Puzrin, Alex Kocharin.
     Copyright (c) 2021 Taneli Hukkinen
+    Copyright Joyent, Inc. and other Node contributors. All rights reserved.
 
-numpy 2.5.5
+numpy 2.6.0
 https://github.com/numpy/numpy/blob/main/LICENSE.txt
-Licence: BSD-3-Clause AND 0BSD AND MIT AND Zlib AND CC0-1.0 (the wheel's own expression;
-the main licence is BSD 3-Clause, and the wheel carries the licence files of the parts it
-bundles)
+Licence: BSD-3-Clause AND 0BSD AND MIT AND CC0-1.0 (the wheel's own expression; the main
+licence is BSD 3-Clause, and the wheel carries the licence files of the parts it bundles)
 
-    Copyright (c) 2005-2025, NumPy Developers.
+    Copyright (c) 2005-2026, NumPy Developers.
 
 pandas 3.1.2
 https://github.com/pandas-dev/pandas/blob/main/LICENSE
@@ -79,20 +81,20 @@ Licence: BSD 3-Clause (the wheel also carries the licence files of the parts it 
     Copyright (c) 2008-2011, AQR Capital Management, LLC, Lambda Foundry, Inc. and PyData Development Team
     Copyright (c) 2011-2026, Open source contributors.
 
-platformdirs 4.15.0
+platformdirs 4.16.0
 https://github.com/tox-dev/platformdirs/blob/main/LICENSE
 Licence: MIT
 
     Copyright (c) 2010-202x The platformdirs developers
 
-pyarrow 26.0.1
+pyarrow 27.0.0
 https://github.com/apache/arrow/blob/main/LICENSE.txt
 Licence: Apache-2.0 (the wheel also carries Apache Arrow's NOTICE.txt)
 
     Apache License
     Version 2.0, January 2004
 
-Pygments 2.21.0
+Pygments 2.21.1
 https://github.com/pygments/pygments/blob/master/LICENSE
 Licence: BSD 2-Clause
 
