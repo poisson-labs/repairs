@@ -4,6 +4,11 @@
 
 Which changes to a repository later needed a repair, read from its own history.
 
+A **landing** is one change as a branch took it: a merged pull request, or a commit pushed
+straight to the branch. It has **matured** once it is 30 days old, or as old as the window you
+set, counted to the branch's newest landing and not to today. Every rate here is a share of the
+matured landings.
+
 Poisson Repairs holds five parts: the collectors, which read one branch of a git repository, and
 its pull requests on GitHub, into a landings document that Poisson Graph's engine reads; the
 report, which turns that document into defect
