@@ -992,7 +992,7 @@ writes it.
 
 No path has a default: the command reads the files it is given and nothing else. It reads no
 environment variable, runs no program, `git` included, and opens no connection. On success it
-prints one line, `Wrote the dashboard from <n> results lines.`, and never a path.
+prints one line, `Wrote the dashboard from <n> results lines.` (`1 results line` for one), and never a path.
 
 After the Action's first run, in the checkout:
 

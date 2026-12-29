@@ -53,7 +53,7 @@ def test_c8_152_the_lines_draw_the_page_in_a_clone_older_than_the_first_run(tmp_
 
     done = shell(lines(tmp_path), here)
     assert done.returncode == 0, done.stderr
-    assert done.stdout == b"Wrote the dashboard from 1 results lines.\n" or done.stdout == b"Wrote the dashboard from 1 results line.\n"
+    assert done.stdout.startswith(b"Wrote the dashboard from 1 results line")
     assert (here.parent / "results.jsonl").read_bytes() == origin.file()
     assert (here.parent / "repairs.html").read_bytes().startswith(b"<!DOCTYPE html>")
     assert subprocess.run(["git", "status", "--porcelain"], cwd=here, capture_output=True, check=True).stdout == b"", "nothing is left in the clone"

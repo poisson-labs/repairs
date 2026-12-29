@@ -112,11 +112,15 @@ _CHECKOUT = (
 _OUT = "The dashboard could not be written; the folder given to --out must exist and be writable."
 _OUT_IS_INPUT = "--out names a file that is also an input."
 
-_WROTE = "Wrote the dashboard from {n} results lines.\n"
+_WROTE = "Wrote the dashboard from {lines}.\n"
 _WROTE_PRIVATE = (
-    "Wrote the private dashboard from {n} results lines. It holds model data: keep it out of "
-    "any repo.\n"
+    "Wrote the private dashboard from {lines}. It holds model data: keep it out of any repo.\n"
 )
+
+
+def _results_lines(count: int) -> str:
+    return "1 results line" if count == 1 else f"{count} results lines"
+
 
 # --- the page's own sentences ---------------------------------------------------------------------
 
@@ -928,7 +932,9 @@ def run(
         sys.stderr.write(f"{_local.PROG}: {refusal}\n")
         sys.stderr.flush()
         return 1
-    _local.say((_WROTE_PRIVATE if written.private else _WROTE).format(n=written.lines))
+    _local.say(
+        (_WROTE_PRIVATE if written.private else _WROTE).format(lines=_results_lines(written.lines))
+    )
     return 0
 
 
@@ -1721,7 +1727,7 @@ class _Page:
             rows.append(row)
         return [
             "<details>",
-            f"<summary>The numbers behind the charts: {len(self.lines)} results lines</summary>",
+            f"<summary>The numbers behind the charts: {_results_lines(len(self.lines))}</summary>",
             _table(head, rows),
             "</details>",
         ]

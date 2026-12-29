@@ -63,8 +63,18 @@ def test_c8_125_a_run_that_writes_a_private_page_prints_the_private_line(tmp_pat
     given = {"--private": {"by_model": db.by_model()}, "--cost": {"cost": db.cost()}, "both": {"by_model": db.by_model(), "cost": db.cost()}}[case]
     made = db.Files(tmp_path, [db.rich(0)], **given)
     done = run(made)
-    assert (done.code, done.raw_out, done.raw_err) == (0, b"Wrote the private dashboard from 1 results lines. It holds model data: keep it out of any repo.\n", b"")
+    assert (done.code, done.raw_out, done.raw_err) == (0, b"Wrote the private dashboard from 1 results line. It holds model data: keep it out of any repo.\n", b"")
     assert made.out.read_bytes() == db.html_of([db.rich(0)], **given).encode("ascii")
+
+
+def test_c8_160_one_line_is_one_results_line_in_the_command_and_on_the_page(tmp_path: Path) -> None:
+    for count, words in ((1, "1 results line"), (2, "2 results lines")):
+        lines = [db.rich(n) for n in range(count)]
+        made = db.Files(tmp_path / str(count), lines)
+        assert run(made).raw_out == f"Wrote the dashboard from {words}.\n".encode("ascii")
+        private = db.Files(tmp_path / f"private-{count}", lines, by_model=db.by_model())
+        assert run(private).raw_out == f"Wrote the private dashboard from {words}. It holds model data: keep it out of any repo.\n".encode("ascii")
+        assert db.page(lines).section("lines").one("summary").text == f"The numbers behind the charts: {words}"
 
 
 def test_c8_125_the_count_printed_is_the_series_and_the_two_options_choose_it(tmp_path: Path) -> None:
