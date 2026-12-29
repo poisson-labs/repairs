@@ -393,6 +393,8 @@ These sentences are fixed text, with the window's own number:
 - `A near miss is not counted. In the pull request's description, write the line as "Repairs #N",
   with a capital R and nothing else on it.` after a count of near misses that is not zero. The
   numbers in brackets beside the count are the pull requests to open.
+- `poisson-repairs candidates lists pairs worth a look; poisson-repairs confirm <from> <to>
+  records a repair this report did not find.` under `Confirmed links`, when there are none.
 - `No interval is given for this curve.`
 - `No results file was read, so this report cannot say when the change was first declared.` and
   `This change was declared after it took effect.`
@@ -495,14 +497,31 @@ missed, and nothing is counted until a person confirms it.
     poisson-repairs candidates [--checkout <dir>] [--repo <owner/name>] [--branch <name>]
                                [--offline] [--token-env <NAME>]
 
-prints pairs worth a look, one `poisson-repairs.candidate/1` object per line: for each landing
-that is the repairing side of no link, each earlier landing it rewrote at least `min_lines`
-product or test lines of, no more than the window apart.
+prints pairs worth a look: for each landing that is the repairing side of no link, each earlier
+landing it rewrote at least `min_lines` product or test lines of, no more than the window apart.
+**A fix that only adds lines is never
+listed:** it rewrites nothing, so nothing in the history ties it to the change it mends. Record
+such a fix by hand, with `confirm`.
+
+At a terminal each pair is printed for a person, with the title of each side:
+
+    Later:   3f0c5b7e21aa (#12) Correct the till's total
+    Earlier: 9a41d0c2be88 (#9) Add the till
+    5 lines rewritten, 1.0 days apart. If the later one repaired the earlier:
+    poisson-repairs confirm 3f0c... 9a41...
+
+with both ids in full in the last line, which is the command to run. A title is the first line of
+the landing's commit message, or the pull request's title when that message is the one GitHub
+writes on a merge. It is text from the repository: a control character in it, or one that turns
+text round, is printed as `?`, and a title is cut at 100 characters.
+
+Into a pipe or a file, each pair is one line and holds no title:
 
     {"days": 1.0, "from": "3f0c...", "from_pr": 12, "lines": 5, "schema": "poisson-repairs.candidate/1", "to": "9a41...", "to_pr": 9}
 
-It prints ids, pull request numbers and counts, and no title, body, path or code. With no pair it
-prints nothing and exits 0.
+That is one `poisson-repairs.candidate/1` object per line: ids, pull request numbers and counts,
+and no title, body, path or code. With no pair nothing is printed, and at a terminal
+`No pair to look at.`; the exit code is 0 either way.
 
     poisson-repairs confirm <from> <to> [--checkout <dir>] [--branch <name>]
 

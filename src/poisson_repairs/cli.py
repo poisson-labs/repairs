@@ -39,8 +39,10 @@ REPORT_DESCRIPTION = (
 )
 
 CANDIDATES_DESCRIPTION = (
-    "Print pairs worth a look, one poisson-repairs.candidate/1 line each: a landing with no "
-    "repair link that rewrote lines of an earlier landing. Nothing printed here is counted."
+    "Print pairs worth a look: a landing with no repair link that rewrote lines of an earlier "
+    "landing. At a terminal each pair has both titles and the confirm command that records it; "
+    "into a pipe or a file it is one poisson-repairs.candidate/1 line. Nothing printed here is "
+    "counted, and a fix that only adds lines is never listed."
 )
 
 CONFIRM_DESCRIPTION = (

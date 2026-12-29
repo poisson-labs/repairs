@@ -8,8 +8,8 @@ from collections.abc import Mapping
 from poisson_repairs.collect import CollectError, GitHubAccess
 from poisson_repairs.collect._command import DEFAULT_API_URL
 
-from ._candidates import candidates, to_line
-from ._gather import confirm, read
+from ._candidates import candidates, to_line, to_text
+from ._gather import confirm, read, titles
 from ._records import RESULTS_UNREADABLE, ReportError
 from ._render import render
 from ._report import report
@@ -86,7 +86,8 @@ def run_candidates(
     token_env: str,
     environ: Mapping[str, str],
 ) -> int:
-    """Prints one `poisson-repairs.candidate/1` line per pair, or nothing when there is none."""
+    """Prints one `poisson-repairs.candidate/1` line per pair, or nothing when there is none. When
+    standard output is a terminal it prints each pair for a person instead, with both titles."""
     try:
         inputs = read(
             checkout,
@@ -95,7 +96,13 @@ def run_candidates(
             github=_access(offline=offline, token_env=token_env, environ=environ),
             suggestions=False,
         )
-        text = "".join(to_line(candidate) + "\n" for candidate in candidates(inputs))
+        found = candidates(inputs)
+        if sys.stdout.isatty():
+            named = titles(checkout, [i for one in found for i in (one.repairing, one.repaired)])
+            encoding = sys.stdout.encoding
+            text = to_text(found, named).encode(encoding, "replace").decode(encoding)
+        else:
+            text = "".join(to_line(candidate) + "\n" for candidate in found)
     except (CollectError, ReportError) as error:
         return _refused(error)
     return _print(text)

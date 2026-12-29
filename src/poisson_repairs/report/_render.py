@@ -52,6 +52,11 @@ WRITE_THE_LINE = (
     '"Repairs #N", with a capital R and nothing else on it.'
 )
 
+RECORD_ONE = (
+    "poisson-repairs candidates lists pairs worth a look; poisson-repairs confirm <from> <to> "
+    "records a repair this report did not find."
+)
+
 #: The days the curve is printed at, with the window.
 CURVE_DAYS = (7, 14)
 
@@ -176,6 +181,8 @@ class _Page:
             lines.append(f"Near misses: {value['near_misses']}" + (f" ({pulls})" if pulls else ""))
             if value["near_misses"]:
                 lines.append(WRITE_THE_LINE)
+        if name == "confirmed" and not links:
+            lines.append(RECORD_ONE)
         for link in links:
             lines.append(
                 f"{self.landing(link.repairing)} repaired {self.landing(link.repaired)} "
