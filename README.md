@@ -716,10 +716,25 @@ repository's pull requests and issues. Without one, `report` and `collect` still
 history with `--offline`; `append` takes no `--offline`, and writes no line that GitHub was not
 read for.
 
-**The version it installs.** The Action installs `poisson-repairs==0.1.0` from PyPI, the first
-release, so the workflow that `init` writes runs from 0.1.0 on. The workflow names the Action by
-one commit, and that commit names the version: a repository stays on 0.1.0 until its workflow
-names a later commit.
+**The version it installs.** The Action installs `poisson-repairs==0.1.1` from PyPI. The workflow
+names the Action by one commit, and that commit names the version of `poisson-repairs` and of
+everything installed with it. So a repository stays on the version it started with until its
+workflow names a later commit.
+
+**Moving up from 0.1.0.** A workflow that 0.1.0's `init` wrote runs 0.1.0 until you change one line
+of it. In `.github/workflows/poisson-repairs.yml`, on the measured branch, replace
+
+    uses: poisson-labs/repairs@e20dde79a41ebde8b86fac13186c1b2b447758fb
+
+with
+
+    uses: poisson-labs/repairs@2a610a3b036948aee23b0542dab26ef986f7a8be
+
+and commit it. Nothing else in the file changes, and the settings file stays as it is. The push
+that brings the change to the measured branch already runs 0.1.1. The lines in the results file
+stay as they were written, and one file may hold lines of both versions: either version reads
+them. `init` from 0.1.1 writes this same workflow, but never over a file with other bytes: to have
+it write the file again, delete the old one first.
 
 **What it never does.** It sends nothing to Poisson Labs and has no setting that would: no
 telemetry, no version check. It contacts PyPI to install, GitHub's API for the repository it

@@ -1,5 +1,6 @@
 """What a pull request checks before a release has to: the files are built and checked as the
-release builds and checks them, and CHANGELOG.md has a dated entry for the package's version."""
+release builds and checks them, CHANGELOG.md has a dated entry for the package's version, and the
+README names that version and the Action's commit where it says how a repository moves up."""
 
 from __future__ import annotations
 
@@ -41,3 +42,13 @@ def test_the_changelog_has_a_dated_entry_for_the_packages_version() -> None:
     changelog = (ROOT / "CHANGELOG.md").read_text(encoding="utf-8")
     dated = re.compile(rf"^## {re.escape(version)} [—-] \d{{4}}-\d{{2}}-\d{{2}}$", re.MULTILINE)
     assert dated.search(changelog), f"CHANGELOG.md has no dated entry '## {version} — YYYY-MM-DD'"
+
+
+def test_the_readme_names_the_version_the_action_installs_and_the_commit_to_move_to() -> None:
+    from poisson_repairs import __version__
+    from poisson_repairs.action import ACTION_COMMIT
+
+    readme = (ROOT / "README.md").read_text(encoding="utf-8")
+    assert re.findall(r"The Action installs `poisson-repairs==([^`]+)`", readme) == [__version__]
+    old, new = re.findall(r"^    uses: poisson-labs/repairs@([0-9a-f]{40})$", readme, flags=re.M)
+    assert new == ACTION_COMMIT != old
