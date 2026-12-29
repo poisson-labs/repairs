@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import re
+from collections.abc import Iterable
 from dataclasses import dataclass, field
 
 from poisson_graph.defects import Document
@@ -110,6 +111,18 @@ class Collected:
                 raise ValueError(f"{name} is not a whole number")
         if self.github == "not_read" and self.near_misses != 0:
             raise ValueError("near_misses is not 0 when GitHub was not read")
+
+
+def keep_near_miss_pulls(collected: Collected, numbers: Iterable[int]) -> None:
+    """Keep the numbers of the pull requests that hold the near misses beside the record, for the
+    plain report. They are no field of it: its fields, its text and what it is equal to stay."""
+    object.__setattr__(collected, "_near_miss_pulls", tuple(sorted(set(numbers))))
+
+
+def near_miss_pulls(collected: Collected) -> tuple[int, ...]:
+    """The numbers the collector kept; none for a record built by hand."""
+    found: tuple[int, ...] = getattr(collected, "_near_miss_pulls", ())
+    return found
 
 
 # --- the sentences ------------------------------------------------------------------------------

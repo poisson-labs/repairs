@@ -363,7 +363,7 @@ The blocks, in order. One marked "when" is left out otherwise.
 | heading | holds |
 |---|---|
 | `Repairs report` | the repo, the branch, the head, the time counted to, the window, and the counts of landings |
-| `Labeled repairs` | the defect rate, the repair share, the links, the `Repairs` lines that link to nothing and why, the near misses |
+| `Labeled repairs` | the defect rate, the repair share, the links, the `Repairs` lines that link to nothing and why, the near misses and the pull requests that hold them |
 | `Reverts` | the same for reverts |
 | `Confirmed links` | the same for confirmed pairs |
 | `Inferred from code alone` | when `--inferred` is given: the low and high rates and the range |
@@ -390,6 +390,9 @@ These sentences are fixed text, with the window's own number:
   that a Repairs line names. It says nothing about your repository.
 - `Too small to tell: one of the two periods has no change 30 days old yet.` and `Too small to
   tell: with these counts even a fall to zero would not have been caught.`
+- `A near miss is not counted. In the pull request's description, write the line as "Repairs #N",
+  with a capital R and nothing else on it.` after a count of near misses that is not zero. The
+  numbers in brackets beside the count are the pull requests to open.
 - `No interval is given for this curve.`
 - `No results file was read, so this report cannot say when the change was first declared.` and
   `This change was declared after it took effect.`

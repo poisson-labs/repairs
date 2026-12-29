@@ -7,6 +7,8 @@ from typing import Any
 
 from poisson_graph.defects import CLASSES
 
+from poisson_repairs.collect._records import near_miss_pulls
+
 from ._records import TOO_SMALL, Report
 
 # --- the fixed sentences ------------------------------------------------------------------------
@@ -44,6 +46,11 @@ NOT_INDEPENDENT = (
 )
 TOO_YOUNG = "A change younger than {W} days is not in any rate."
 NEEDS_THE_LINE = "A labeled rate depends on people writing the Repairs line."
+
+WRITE_THE_LINE = (
+    "A near miss is not counted. In the pull request's description, write the line as "
+    '"Repairs #N", with a capital R and nothing else on it.'
+)
 
 #: The days the curve is printed at, with the window.
 CURVE_DAYS = (7, 14)
@@ -165,7 +172,10 @@ class _Page:
         )
         lines.append(f"Unresolved lines: {len(unresolved)}" + (f" ({reasons})" if reasons else ""))
         if name == "labeled":
-            lines.append(f"Near misses: {value['near_misses']}")
+            pulls = ", ".join(f"#{n}" for n in near_miss_pulls(self.report.inputs.collected))
+            lines.append(f"Near misses: {value['near_misses']}" + (f" ({pulls})" if pulls else ""))
+            if value["near_misses"]:
+                lines.append(WRITE_THE_LINE)
         for link in links:
             lines.append(
                 f"{self.landing(link.repairing)} repaired {self.landing(link.repaired)} "

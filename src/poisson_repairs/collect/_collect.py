@@ -35,6 +35,7 @@ from ._records import (
     GitHubAccess,
     is_name,
     is_slug,
+    keep_near_miss_pulls,
 )
 
 SETTINGS_FILE = ".poisson/repairs.toml"
@@ -153,12 +154,14 @@ def collect(
         releases=releases,
         landings=landings,
     )
-    return Collected(
+    collected = Collected(
         document=document,
         github="not_read" if github is None else "read",
         near_misses=joined.near_misses,
         tags_skipped=tags_skipped,
     )
+    keep_near_miss_pulls(collected, joined.near_miss_pulls)
+    return collected
 
 
 def _utc(seconds: int) -> dt.datetime:
@@ -187,6 +190,7 @@ class _Joined:
         self.repairs: dict[str, tuple[d.RepairRef, ...]] = {}
         self.known: tuple[tuple[int, str], ...] = ()
         self.near_misses = 0
+        self.near_miss_pulls: list[int] = []
 
     @classmethod
     def offline(cls, entries: list[Entry]) -> _Joined:
@@ -215,6 +219,8 @@ class _Joined:
             joined.fix[landing] = d.fix_signal(pull.title)
             joined.repairs[landing] = parsed.refs
             joined.near_misses += parsed.near_misses
+            if parsed.near_misses:
+                joined.near_miss_pulls.append(number)
             named |= {ref.number for ref in parsed.refs if ref.repo is None}
 
         carried = set(winner.values())
