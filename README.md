@@ -362,7 +362,7 @@ The blocks, in order. One marked "when" is left out otherwise.
 
 | heading | holds |
 |---|---|
-| `Repairs report` | the repo, the branch, the head, the time counted to, the window, and the counts of landings |
+| `Repairs report` | the repo, the branch, the head, the time counted to, the window, and the counts of landings; while none has matured, the day the first rate can come |
 | `Labeled repairs` | the defect rate, the repair share, the links, the `Repairs` lines that link to nothing and why, the near misses and the pull requests that hold them |
 | `Reverts` | the same for reverts |
 | `Confirmed links` | the same for confirmed pairs |
@@ -378,7 +378,9 @@ The blocks, in order. One marked "when" is left out otherwise.
 These sentences are fixed text, with the window's own number:
 
 - `No change is 30 days old yet, so there is no rate.` in place of a rate with no matured
-  landing. A rate of 0 of 0 is never printed.
+  landing. A rate of 0 of 0 is never printed. The first block then says `First rate: <day> at the
+  earliest, with a change merged once the oldest is 30 days old.`: ages are counted to the
+  newest landing, so a rate needs a change merged on that day or later, not only the wait.
 - `Labeled repairs were not read: this run did not read GitHub.`, or with GitHub read `Labeled
   repairs were not read: no change on this branch is tied to a pull request.`, and after either
   `No labeled number is given. A rate of zero would be wrong: with no pull request read, no

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import datetime as dt
 import json
 from typing import Any
 
@@ -47,6 +48,9 @@ NOT_INDEPENDENT = (
 TOO_YOUNG = "A change younger than {W} days is not in any rate."
 NEEDS_THE_LINE = "A labeled rate depends on people writing the Repairs line."
 
+FIRST_RATE = (
+    "First rate: {day} at the earliest, with a change merged once the oldest is {W} days old."
+)
 WRITE_THE_LINE = (
     "A near miss is not counted. In the pull request's description, write the line as "
     '"Repairs #N", with a capital R and nothing else on it.'
@@ -149,9 +153,24 @@ class _Page:
             f"Landings: {doc['landings']['all']}",
             f"Matured landings: {doc['landings']['matured']}",
         ]
+        day = self.first_day()
+        if day is not None:
+            lines.append(self.say(FIRST_RATE).replace("{day}", day))
         if doc["landings"]["with_pr"] is not None:
             lines.append(f"Landings tied to a pull request: {doc['landings']['with_pr']}")
         return lines
+
+    def first_day(self) -> str | None:
+        """The day the oldest landing is as old as the window, while no landing has matured. No
+        rate can come before a landing dated then: ages are counted to the newest landing."""
+        if self.doc["landings"]["matured"]:
+            return None
+        landings = self.report.inputs.collected.document.landings
+        try:
+            day = min(landing.at for landing in landings) + dt.timedelta(days=self.window)
+        except OverflowError:
+            return None
+        return day.astimezone(dt.UTC).date().isoformat()
 
     def family(self, heading: str, name: str) -> list[str]:
         value = self.doc[name]

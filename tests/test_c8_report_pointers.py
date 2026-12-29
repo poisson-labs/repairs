@@ -1,5 +1,5 @@
 """What the plain report says a person can do next: which pull request holds a near miss and what
-to type (C8.155)."""
+to type (C8.155); and, while no landing has matured, the day the first rate can come (C8.157)."""
 
 from __future__ import annotations
 
@@ -74,3 +74,47 @@ def test_c8_155_the_record_is_what_it_was(tmp_path: Path, hub: Any) -> None:
     plain = type(got)(document=got.document, github=got.github, near_misses=got.near_misses, tags_skipped=got.tags_skipped)
     assert got == plain and repr(got) == repr(plain) and hash(got) == hash(plain)
     assert dataclasses.asdict(got).keys() == {"document", "github", "near_misses", "tags_skipped"}
+
+
+# --- the day the first rate can come ------------------------------------------------------------
+
+
+def first_rate(day: str, window: int = 30) -> str:
+    return f"First rate: {day} at the earliest, with a change merged once the oldest is {window} days old."
+
+
+def test_c8_157_with_no_matured_landing_the_first_block_says_the_day() -> None:
+    for window, day in ((30, "2024-03-31"), (45, "2024-04-15"), (4, "2024-03-05")):
+        for given in (r.young_case(window=window), r.offline(r.young_case(window=window))):
+            lines = r.blocks(r.plain(given))["Repairs report"]
+            assert after(lines, "Matured landings: 0")[1] == first_rate(day, window), (window, lines)
+
+
+def test_c8_157_the_day_is_true_to_the_second() -> None:
+    # The oldest landing is at noon: with one a second short of 30 days later there is no rate
+    # and the line stands; with one 30 days later to the second there is a rate and no line.
+    oldest = r.BASE + 12 * r.HOUR
+    second = r.HOUR / 3600
+    for late, there in ((30 * r.DAY - second, True), (30 * r.DAY, False)):
+        given = r.inputs([r.landing(0, oldest, pr=1), r.landing(1, oldest + late, pr=2)])
+        text = r.plain(given)
+        assert (first_rate("2024-03-31") in text) is there
+        assert (r.result(given)["labeled"]["rate"] is None) is there
+
+
+def test_c8_157_the_oldest_landing_is_the_earliest_not_the_first_on_the_branch() -> None:
+    # An hour before 1 March 2024 is 29 February; thirty days after that is 30 March.
+    given = r.inputs([r.landing(0, r.BASE + 6 * r.HOUR, pr=1), r.landing(1, r.BASE - r.HOUR, pr=2), r.landing(2, r.BASE + r.DAY, pr=3)])
+    assert first_rate("2024-03-30") in r.plain(given)
+
+
+def test_c8_157_it_is_in_no_report_with_a_rate_and_in_no_document() -> None:
+    assert "First rate" not in r.plain(r.mixed_case())
+    assert "irst rate" not in str(r.result(r.young_case())) and "first" not in " ".join(r.result(r.young_case()))
+
+
+def test_c8_157_a_day_past_the_last_year_there_is_is_left_out() -> None:
+    import datetime as dt
+
+    given = r.inputs([r.landing(0, dt.datetime(9999, 12, 20, tzinfo=dt.timezone.utc), pr=1)])
+    assert "First rate" not in r.plain(given)
