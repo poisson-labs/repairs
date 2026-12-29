@@ -1803,12 +1803,14 @@ p { margin: 0 0 10px 0; max-width: 72ch; }
 ul { margin: 0 0 10px 0; padding: 0 0 0 20px; max-width: 72ch; }
 li { margin: 0 0 6px 0; }
 section {
+  overflow-x: auto;
   margin: 40px 0 0 0;
   padding: 20px 0 0 0;
   border-width: 1px 0 0 0;
   border-style: solid;
   border-color: var(--rule);
 }
+section:not(:last-child) > :last-child { margin-bottom: 0; }
 .private {
   margin: 0 0 16px 0;
   padding: 8px 12px;

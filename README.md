@@ -1008,7 +1008,8 @@ is thinned, sampled or left out, and the page grows by a fixed amount per line: 
 The page is one file of HTML, ASCII only, with inline SVG charts drawn when it is written. It
 has no script, no link, no image, no font and no form, and its content security policy
 (`default-src 'none'; style-src 'unsafe-inline'`) forbids every load. It opens from disk with no
-server. Every name taken from the results file (a branch, a tag, a part of the system, a process
+server. In a narrow window a wide table scrolls inside its own section, and the page itself does
+not move sideways. Every name taken from the results file (a branch, a tag, a part of the system, a process
 change's name) is escaped as text and is never written into an attribute.
 
 ### What it refuses
