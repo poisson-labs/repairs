@@ -53,6 +53,9 @@ and the dashboard, one HTML page drawn from the results file.
 
 ## Install
 
+Repairs needs Python 3.11 or later, and the one that macOS ships is older: its pip answers
+"from versions: none" and does not say why.
+
     python3 -m venv .venv && source .venv/bin/activate
     pip install poisson-repairs
 
