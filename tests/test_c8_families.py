@@ -36,6 +36,7 @@ def family(given: Any, linked: Any, overall: dict[tuple[str, str], Any], name: s
     if name == "labeled":
         value["issue_repairs"] = tally.issue_repairs
         value["near_misses"] = given.collected.near_misses
+        value["near_miss_pulls"] = []  # a record built by hand has a count and no numbers
     return value
 
 

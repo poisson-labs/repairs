@@ -474,7 +474,7 @@ one newline. Every key is always there; a value that does not apply is null.
 | `versions` | the installed `poisson-repairs`, `poisson-graph` and `poisson-prove` |
 | `github` | `"read"` or `"not_read"` |
 | `landings` | `all`, `matured`, `with_pr`, and `oldest`, the time of the oldest landing |
-| `labeled`, `revert`, `confirmed` | each `repairing`, `repaired`, `repaired_in_window`, `rate` and `unresolved` by reason; `labeled` also has `issue_repairs` and `near_misses` |
+| `labeled`, `revert`, `confirmed` | each `repairing`, `repaired`, `repaired_in_window`, `rate` and `unresolved` by reason; `labeled` also has `issue_repairs`, `near_misses` and `near_miss_pulls`, the numbers of the pull requests that hold a near miss, each once, lowest first |
 | `inferred` | `{"on": false}`, or `on`, `low`, `high` and `interval` |
 | `escapes` | per kind of evidence: `links`, and `tag`, `held` and `shipped` for every release |
 | `curve` | `family`, `days` and `repaired_share` |
@@ -1034,7 +1034,7 @@ come. Then, each under its own heading:
 
 | section | holds |
 |---|---|
-| Labeled repairs, Reverts, Confirmed links | for each kind of evidence on its own: the latest line's defect rate with its interval, its repair share, a chart of the rate on every results line, and its unresolved lines by reason, or the count alone when there are none |
+| Labeled repairs, Reverts, Confirmed links | for each kind of evidence on its own: the latest line's defect rate with its interval, its repair share, a chart of the rate on every results line, and its unresolved lines by reason, or the count alone when there are none. Labeled repairs also has the near misses and the pull requests that hold them |
 | Inferred from code alone | when any line was computed with `--inferred`: the low and high rates, the range, and their chart |
 | Escapes | per kind of evidence, the count and each release's two counts |
 | Share repaired by day | the labeled curve at days 7, 14 and the window, each only once a landing has been on the branch that long (on a younger branch, the one day the curve reaches), and its step chart; until a landing has gone a whole day without a repair, one sentence in their place |

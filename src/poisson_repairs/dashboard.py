@@ -429,7 +429,13 @@ def _family(value: Any, *, labeled: bool) -> None:
         _whole(count)
     if labeled:
         _whole(_of(held, "issue_repairs"))
-        _whole(_of(held, "near_misses"))
+        near_misses = _whole(_of(held, "near_misses"))
+        if "near_miss_pulls" in held:  # a line of 0.1.1 or earlier has none
+            last = 0
+            for number in _items(held["near_miss_pulls"]):
+                last = _whole(number, least=last + 1)
+            if len(held["near_miss_pulls"]) > near_misses:
+                raise _Bad
 
 
 def _escapes(value: Any) -> None:
@@ -1230,7 +1236,9 @@ class _Page:
             repair_share += f", {family['issue_repairs']} of them naming an issue"
         parts = [_para(f"Defect rate: {told}"), _para(repair_share)]
         if name == "labeled":
-            parts.append(_para(f"Near misses: {family['near_misses']}"))
+            pulls = ", ".join(f"#{number}" for number in family.get("near_miss_pulls", ()))
+            near = f"Near misses: {family['near_misses']}"
+            parts.append(_para(f"{near} ({pulls})" if pulls else near))
         if not any(family["unresolved"].values()):
             return [*parts, _para("Unresolved lines: 0"), *chart]
         parts.extend(chart)

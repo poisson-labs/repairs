@@ -113,7 +113,7 @@ def check_rate(rate: Any) -> None:
 
 
 def check_family(family: Any, *, labeled: bool) -> None:
-    assert tuple(sorted(family)) == tuple(sorted(FAMILY + (("issue_repairs", "near_misses") if labeled else ())))
+    assert tuple(sorted(family)) == tuple(sorted(FAMILY + (("issue_repairs", "near_misses", "near_miss_pulls") if labeled else ())))
     for key in ("repairing", "repaired", "repaired_in_window", *(("issue_repairs", "near_misses") if labeled else ())):
         assert is_whole(family[key]), key
     check_rate(family["rate"])
@@ -360,7 +360,7 @@ def test_c8_108_each_familys_five_counts_are_its_tallys_and_its_unresolved_has_a
         assert all(type(count) is int for count in found["unresolved"].values())
         if family == "labeled":
             assert found["issue_repairs"] == tally.issue_repairs and found["near_misses"] == given.collected.near_misses
-            assert sorted(found) == sorted(FAMILY + ("issue_repairs", "near_misses"))
+            assert sorted(found) == sorted(FAMILY + ("issue_repairs", "near_misses", "near_miss_pulls"))
         else:
             assert sorted(found) == sorted(FAMILY)
 

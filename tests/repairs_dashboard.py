@@ -204,7 +204,7 @@ def family(k: int, n: int, *, repairing: int = 6, repaired: int = 7, in_window: 
         "unresolved": {reason: 0 for reason in UNRESOLVED} | dict(unresolved or {}),
     }
     if labeled:
-        made |= {"issue_repairs": issue_repairs, "near_misses": near_misses}
+        made |= {"issue_repairs": issue_repairs, "near_misses": near_misses, "near_miss_pulls": []}
     return made
 
 

@@ -450,6 +450,13 @@
         },
         "near_misses": {
           "$ref": "#/$defs/count"
+        },
+        "near_miss_pulls": {
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "minimum": 1
+          }
         }
       },
       "required": [
@@ -459,7 +466,8 @@
         "rate",
         "unresolved",
         "issue_repairs",
-        "near_misses"
+        "near_misses",
+        "near_miss_pulls"
       ],
       "additionalProperties": false
     },
