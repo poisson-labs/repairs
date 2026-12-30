@@ -19,14 +19,14 @@ from ._records import TOO_SMALL, Report, waiting
 # `{W}` is the window in days.
 
 NO_RATE = "No change is {W} days old yet, so there is no rate."
-NOT_READ = "Labeled repairs were not read: this run did not read GitHub."
+_NO_GITHUB = "this run did not read GitHub"
+_NO_PULL_REQUEST = "no change on this branch is tied to a pull request"
+NOT_READ = f"Labeled repairs were not read: {_NO_GITHUB}."
 NO_LABELED_NUMBER = (
     "No labeled number is given. A rate of zero would be wrong: with no pull request read, no "
     "Repairs line was seen."
 )
-NO_PULL_REQUEST = (
-    "Labeled repairs were not read: no change on this branch is tied to a pull request."
-)
+NO_PULL_REQUEST = f"Labeled repairs were not read: {_NO_PULL_REQUEST}."
 NOT_COMPARED = (
     "Compared once with labeled repairs (Poisson Labs' own repos, 2026-12-11): it found 4 of 31."
 )
@@ -73,6 +73,25 @@ NO_PART_HERE = "poisson.toml has no part in a repo named {repo}. "
 OTHER_REPOS = "The repos its parts name: {named}."
 NO_REPO_NAMED = "None of its parts names a repo."
 
+# The one count over Repairs lines, reverts and confirmed pairs. `{days}` is the window with its
+# noun, and `{changes}` the matured landings with theirs: `1 day`, `230 changes`.
+
+ANY_REPAIR = "Changes that needed a repair"
+NOT_IN_THE_LINE = (
+    "This number is not in the latest results line: an earlier poisson-repairs wrote it."
+)
+NO_COUNT = "No change is {days} old yet, so there is no count."
+SOME_REPAIRED = (
+    "At least {known} of the {changes} at least {days} old needed a repair within {days}. Each "
+    "is counted once, whether {evidence} shows it, and the count is only as complete as the "
+    "team's records."
+)
+NONE_REPAIRED = (
+    "No {repair} within {days} is on record for the {changes} at least {days} old. That is only "
+    "as complete as the team's records."
+)
+LINES_NOT_READ = "Repairs lines were not read: {why}."
+
 #: The days the curve is printed at, with the window.
 CURVE_DAYS = (7, 14)
 
@@ -110,6 +129,40 @@ def first_day(oldest: dt.datetime, window: int) -> str | None:
         return (oldest + dt.timedelta(days=window)).astimezone(dt.UTC).date().isoformat()
     except OverflowError:
         return None
+
+
+def _counted(number: int, noun: str) -> str:
+    return f"{number} {noun}" if number == 1 else f"{number} {noun}s"
+
+
+def any_repair_line(line: Document) -> str:
+    """What one results line says of the changes that needed a repair, each counted once. The
+    report asks of its own document and the page of its latest line, so both say the same.
+
+    It says `at least` and gives no share: a repair nobody recorded is not in the count. A line
+    without labeled values counts reverts and confirmed pairs alone, and says why."""
+    if "any_repair" not in line:  # a line of 0.1.2 or earlier
+        return NOT_IN_THE_LINE
+    known, matured = line["any_repair"]["known"], line["landings"]["matured"]
+    days = _counted(line["window_days"], "day")
+    if matured == 0:
+        return NO_COUNT.format(days=days)
+    if line["labeled"] is not None:
+        repair, evidence, unread = "repair", "a Repairs line, a revert or a confirmed pair", ""
+    else:
+        repair, evidence = "revert or confirmed pair", "a revert or a confirmed pair"
+        # With GitHub read, labeled values are withheld for one reason alone.
+        why = _NO_PULL_REQUEST if line["github"] == "read" else _NO_GITHUB
+        unread = " " + LINES_NOT_READ.format(why=why)
+    sentence = SOME_REPAIRED if known else NONE_REPAIRED
+    told = sentence.format(
+        known=known,
+        changes=_counted(matured, "change"),
+        days=days,
+        repair=repair,
+        evidence=evidence,
+    )
+    return told + unread
 
 
 def render(report: Report) -> str:
@@ -156,6 +209,7 @@ class _Page:
     def text(self) -> str:
         blocks = [
             self.first(),
+            [ANY_REPAIR, any_repair_line(self.doc)],
             self.family("Labeled repairs", "labeled"),
             self.family("Reverts", "revert"),
             self.family("Confirmed links", "confirmed"),
