@@ -275,7 +275,20 @@ class _Build:
             "by_class": self.by_group(self.tallies("class"), list(d.CLASSES)),
             "by_node": self.by_node(),
             "new_links": self.new_links(held_by),
+            "any_repair": {"known": self.any_repair()},
         }
+
+    def any_repair(self) -> int:
+        """How many matured landings were repaired within the window by a Repairs line, a revert
+        or a confirmed pair, each landing once. The engine is given every landing as a group of
+        its own, so it says of each one and each kind of evidence whether it counts. A labeled
+        repair counts only on a run whose labeled values are given."""
+        alone = self.tallies({landing.id: (landing.id,) for landing in self.landings})
+        kinds = [name for name in OWN_FAMILIES if name != "labeled" or self.labeled]
+        return sum(
+            any(alone[(kind, landing.id)].repaired_in_window for kind in kinds)
+            for landing in self.landings
+        )
 
     def family(self, name: str, tally: d.Tally | None) -> Document:
         unresolved = {reason: 0 for reason in d.UNRESOLVED_REASONS}
