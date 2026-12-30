@@ -210,7 +210,7 @@ def check_shape(doc: dict[str, Any]) -> None:
 # --- C8.47 ----------------------------------------------------------------------------------------------
 
 
-def test_c8_47_the_stated_keys_are_twenty_one() -> None:
+def test_c8_47_the_stated_keys_are_twenty_two() -> None:
     assert len(KEYS) == len(set(KEYS)) == 22 and tuple(sorted(KEYS)) == r.RESULT_KEYS
 
 

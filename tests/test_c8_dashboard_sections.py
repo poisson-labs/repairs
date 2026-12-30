@@ -22,11 +22,11 @@ def expected(*, inferred: bool = False, periods: bool = False, by_node: bool = F
     return [(name, heading) for name, heading in db.SECTIONS if shown.get(name, True)]
 
 
-def test_c8_129_the_sections_table_is_the_fourteen_in_order() -> None:
+def test_c8_129_the_sections_table_is_the_fifteen_in_order() -> None:
     assert [name for name, _ in db.SECTIONS] == ["any-repair", "labeled", "revert", "confirmed", "inferred", "escapes", "curve", "periods", "by-class", "by-node", "by-model", "cost", "lines", "links", "limits"]
 
 
-def test_c8_129_a_page_with_everything_has_the_fourteen_sections_in_order() -> None:
+def test_c8_129_a_page_with_everything_has_the_fifteen_sections_in_order() -> None:
     page = db.page([db.rich(0), db.rich(1)], by_model=db.by_model(), cost=db.cost())
     assert page.sections() == list(db.SECTIONS)
     for node in page.main.kids:
