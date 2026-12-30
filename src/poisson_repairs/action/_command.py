@@ -10,7 +10,7 @@ from poisson_repairs.report import ReportError, render
 from poisson_repairs.report._command import _access
 
 from ._append import run
-from ._init import init
+from ._init import write_both
 from ._records import (
     ALREADY,
     APPENDED,
@@ -63,14 +63,15 @@ def run_append(
 
 
 def run_init(*, checkout: str, branch: str | None) -> int:
-    """Prints one line for each of the two files, then how to see the numbers."""
+    """Prints one line for each of the two files, then how to see the numbers of the branch."""
     try:
-        done = init(checkout, branch=branch)
+        done, name = write_both(checkout, branch=branch)
     except (AppendError, CollectError) as error:
         return _refused(error)
     lines = (
         WORKFLOW_WRITTEN if done.workflow_written else WORKFLOW_LEFT,
         CONFIG_WRITTEN if done.config_written else CONFIG_LEFT,
-        SEE_THE_NUMBERS,
+        # The name needs no quoting: `init` takes letters, digits, `.`, `_`, `-` and `/`.
+        SEE_THE_NUMBERS.format(branch=name),
     )
     return _print("".join(line + "\n" for line in lines))

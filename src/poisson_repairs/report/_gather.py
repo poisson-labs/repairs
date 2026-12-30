@@ -39,6 +39,7 @@ from ._records import (
     SUGGESTIONS_FILE,
     Inputs,
     ReportError,
+    keep_waiting,
     pairs_file,
     pairs_unreadable,
 )
@@ -53,8 +54,9 @@ def gather(
 ) -> Inputs:
     """Everything a report of one branch is computed from. Takes what `collect` takes and calls
     it; reads `.poisson/repairs.toml` and the confirmed pairs from the tree of the branch's head,
-    so that one head gives one answer; and reads the suggested pairs from the working tree. A
-    refusal of `collect` passes through unchanged."""
+    so that one head gives one answer; and reads the suggested pairs, and how many confirmed pairs
+    are not committed there yet, from the working tree. A refusal of `collect` passes through
+    unchanged."""
     return read(checkout, repo=repo, branch=branch, github=github, suggestions=True)
 
 
@@ -66,7 +68,7 @@ def read(
     github: GitHubAccess | None,
     suggestions: bool,
 ) -> Inputs:
-    """`gather`, reading the working tree's suggested pairs only when `suggestions` is set: they
+    """`gather`, reading the working tree's two pairs files only when `suggestions` is set: they
     change nothing in the result document, so a run that prints only the document leaves the
     working tree unread."""
     collected: Collected = collect(checkout, repo=repo, branch=branch, github=github)
@@ -89,12 +91,26 @@ def read(
     except CollectError as error:
         raise _own(error) from None
     suggested = _file(top, SUGGESTIONS_FILE, kind="suggestions") if top is not None else None
-    return Inputs(
+    inputs = Inputs(
         collected=collected,
         settings=load_settings(settings),
         confirmed=load_pairs(confirmed, kind="confirmed"),
         suggestions=load_pairs(suggested, kind="suggestions"),
     )
+    if top is not None:
+        keep_waiting(inputs, _not_committed(top, inputs.confirmed))
+    return inputs
+
+
+def _not_committed(top: str, committed: tuple[tuple[str, str], ...]) -> int:
+    """How many pairs the working tree's confirmed file holds that the measured head's does not.
+    A file that cannot be read gives none: only what is committed is counted, so only a committed
+    file is refused."""
+    try:
+        held = load_pairs(_file(top, CONFIRMED_FILE, kind="confirmed"), kind="confirmed")
+    except ReportError:
+        return 0
+    return len(set(held) - set(committed))
 
 
 def titles(checkout: str | os.PathLike[str], ids: Iterable[str]) -> dict[str, str]:

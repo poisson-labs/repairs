@@ -51,7 +51,7 @@ def test_c8_93_report_json_prints_exactly_the_line_and_one_newline(tmp_path: Pat
     assert tuple(sorted(doc)) == r.RESULT_KEYS
     assert (doc["repo"], doc["branch"], doc["head"], doc["as_of"]) == ("acme/shop", "main", ids[-1], "2024-01-03T22:13:20Z")
     assert doc["github"] == "not_read" and doc["labeled"] is None
-    assert doc["landings"] == {"all": 6, "matured": 5, "with_pr": None}
+    assert doc["landings"] == {"all": 6, "matured": 5, "with_pr": None, "oldest": "2023-11-14T22:13:20Z"}
     assert doc["revert"]["rate"] == r.rate(1, 5)
     assert [(link["from"], link["to"], link["basis"], link["days"]) for link in doc["new_links"]] == [(ids[4], ids[3], "revert", 1.0)]
     assert done.raw_out.isascii()
@@ -69,7 +69,7 @@ def test_c8_93_with_github_read_the_labeled_numbers_are_there(tmp_path: Path) ->
         made = call(repo, github=w.access(hub.url, "a-token"))
     doc = r.json_line(done)
     assert done.out == made.line + "\n" and plain.out == r.rp().render(made)
-    assert doc["github"] == "read" and doc["landings"] == {"all": 6, "matured": 5, "with_pr": 5}
+    assert doc["github"] == "read" and doc["landings"] == {"all": 6, "matured": 5, "with_pr": 5, "oldest": "2023-11-14T22:13:20Z"}
     assert doc["labeled"]["rate"] == r.rate(1, 5)
     assert (doc["labeled"]["repairing"], doc["labeled"]["issue_repairs"], doc["labeled"]["near_misses"]) == (2, 1, 1)
     assert doc["labeled"]["unresolved"]["issue"] == 1 and doc["labeled"]["unresolved"]["other_repo"] == 1

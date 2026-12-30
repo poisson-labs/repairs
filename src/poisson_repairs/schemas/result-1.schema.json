@@ -71,12 +71,16 @@
             "null"
           ],
           "minimum": 0
+        },
+        "oldest": {
+          "$ref": "#/$defs/time"
         }
       },
       "required": [
         "all",
         "matured",
-        "with_pr"
+        "with_pr",
+        "oldest"
       ],
       "additionalProperties": false
     },
@@ -446,6 +450,13 @@
         },
         "near_misses": {
           "$ref": "#/$defs/count"
+        },
+        "near_miss_pulls": {
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "minimum": 1
+          }
         }
       },
       "required": [
@@ -455,7 +466,8 @@
         "rate",
         "unresolved",
         "issue_repairs",
-        "near_misses"
+        "near_misses",
+        "near_miss_pulls"
       ],
       "additionalProperties": false
     },
@@ -528,11 +540,15 @@
         },
         "revert": {
           "$ref": "#/$defs/rate"
+        },
+        "confirmed": {
+          "$ref": "#/$defs/rate"
         }
       },
       "required": [
         "labeled",
-        "revert"
+        "revert",
+        "confirmed"
       ],
       "additionalProperties": false
     },

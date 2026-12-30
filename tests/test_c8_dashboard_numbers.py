@@ -26,8 +26,8 @@ def everywhere() -> dict[str, Any]:
         made[name]["rate"] = five
     made["inferred"] = db.inferred_on((5, 40), (5, 40))
     made["periods"][0]["rate"] = made["periods"][1]["rate"] = five
-    made["by_class"] = {cls: {"labeled": five, "revert": five} for cls in db.CLASSES}
-    made["by_node"] = {"cart": {"labeled": five, "revert": five}}
+    made["by_class"] = {cls: {"labeled": five, "revert": five, "confirmed": five} for cls in db.CLASSES}
+    made["by_node"] = {"cart": {"labeled": five, "revert": five, "confirmed": five}}
     return made
 
 
@@ -40,7 +40,7 @@ def test_c8_130_a_rate_of_5_of_40_is_written_the_same_way_wherever_it_is_written
     assert page.table("periods").column("Labeled rate") == [FIVE_OF_FORTY, FIVE_OF_FORTY]
     for section in ("by-class", "by-node"):
         for row in page.table(section).rows:
-            assert row[1:] == [FIVE_OF_FORTY, FIVE_OF_FORTY]
+            assert row[1:] == [FIVE_OF_FORTY] * 3
     assert page.table("by-model").column("Rate") == [FIVE_OF_FORTY]
     row = page.table("lines").records()[0]
     assert [row["Labeled"], row["Reverts"], row["Confirmed"]] == [FIVE_OF_FORTY] * 3
@@ -198,8 +198,8 @@ def test_c8_130_a_null_rate_is_the_sentence_with_the_line_s_own_window_and_never
     for name in db.FAMILIES:
         made[name]["rate"] = None
     made["inferred"] = db.inferred_on(None)
-    made["by_class"] = {cls: {"labeled": None, "revert": None} for cls in db.CLASSES}
-    made["by_node"] = {"cart": {"labeled": None, "revert": None}}
+    made["by_class"] = {cls: {"labeled": None, "revert": None, "confirmed": None} for cls in db.CLASSES}
+    made["by_node"] = {"cart": {"labeled": None, "revert": None, "confirmed": None}}
     made["periods"][0]["rate"] = made["periods"][1]["rate"] = None
     made["curve"] = db.curve([0.0])
     made["landings"]["matured"] = 0
@@ -217,7 +217,7 @@ def test_c8_130_a_null_rate_is_the_sentence_with_the_line_s_own_window_and_never
     assert page.table("periods").column("Labeled rate") == [NO_RATE, NO_RATE]
     for section in ("by-class", "by-node"):
         for row in page.table(section).rows:
-            assert row[1:] == [NO_RATE, NO_RATE]
+            assert row[1:] == [NO_RATE] * 3
     assert page.table("by-model").column("Rate") == [NO_RATE]
     for row in page.table("lines").records():
         assert [row["Labeled"], row["Reverts"], row["Confirmed"], row["Inferred"]] == [NO_RATE] * 4

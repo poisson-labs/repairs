@@ -104,7 +104,7 @@ def test_c8_119_every_object_requires_each_of_its_properties_and_allows_no_other
     assert isinstance(inner, dict)
     while "$ref" in inner:
         inner = schema["$defs"][inner["$ref"][len("#/$defs/"):]]
-    assert sorted(inner["properties"]) == ["labeled", "revert"] == sorted(inner["required"]) and inner["additionalProperties"] is False
+    assert sorted(inner["properties"]) == ["confirmed", "labeled", "revert"] == sorted(inner["required"]) and inner["additionalProperties"] is False
     assert "type" in schema["properties"]["by_node"] or "$ref" in schema["properties"]["by_node"]
     assert "$ref" not in schema["properties"]["inferred"], "the object with two forms is written in place"
     # No schema is left without a type, a fixed value or a reference: nothing is allowed to be anything.

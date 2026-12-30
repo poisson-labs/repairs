@@ -374,13 +374,13 @@ def _parser() -> argparse.ArgumentParser:
         "--repo",
         default=None,
         metavar="<owner/name>",
-        help="the repo the page is for, when the file holds more than one; with --branch",
+        help="the repo the page is for, when two in the file have the branch; with --branch",
     )
     dashboard.add_argument(
         "--branch",
         default=None,
         metavar="<name>",
-        help="the branch the page is for, when the file holds more than one; with --repo",
+        help="the branch the page is for, when the file holds more than one",
     )
     dashboard.set_defaults(usage=dashboard)
     return parser
@@ -456,9 +456,9 @@ def main(argv: Sequence[str] | None = None) -> int:
                 out=args.out,
             )
         if args.command == "dashboard":
-            if (args.repo is None) != (args.branch is None):
+            if args.repo is not None and args.branch is None:
                 try:
-                    args.usage.error("--repo and --branch are given together or not at all")
+                    args.usage.error("--repo is given only with --branch")
                 except SystemExit:
                     return 2
             from poisson_repairs import dashboard

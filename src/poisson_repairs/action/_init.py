@@ -38,6 +38,11 @@ def init(checkout: str | os.PathLike[str], *, branch: str | None) -> Inited:
     out. The branch the results are kept on is refused (`branch`). A workflow already there with
     the same bytes is left; one with other bytes is refused (`exists`) and nothing is written. A
     settings file already there is never changed."""
+    return write_both(checkout, branch=branch)[0]
+
+
+def write_both(checkout: str | os.PathLike[str], *, branch: str | None) -> tuple[Inited, str]:
+    """`init`, which also says which branch it wrote the workflow for."""
     if not isinstance(checkout, (str, os.PathLike)):
         raise TypeError("checkout is not a text or a path")
     folder = os.fspath(checkout)
@@ -101,7 +106,7 @@ def init(checkout: str | os.PathLike[str], *, branch: str | None) -> Inited:
         for path in reversed(made):
             shutil.rmtree(path, ignore_errors=True)
         raise AppendError(INIT_OUT, reason="out") from None
-    return Inited(workflow_written=write_workflow, config_written=write_config)
+    return Inited(workflow_written=write_workflow, config_written=write_config), name
 
 
 def _write_new(path: str, data: bytes, *, top: str, made: list[str]) -> None:

@@ -24,10 +24,12 @@ tests/test_c8_init.py
 tests/test_c8_init_results_branch.py
 tests/test_c8_landings.py
 tests/test_c8_local_out.py
+tests/test_c8_near_miss_page.py
 tests/test_c8_no_pull_request_command.py
 tests/test_c8_nodes.py
 tests/test_c8_not_shown.py
 tests/test_c8_offline.py
+tests/test_c8_other_repo_named.py
 tests/test_c8_paths_skipped.py
 tests/test_c8_private.py
 tests/test_c8_read_only.py
@@ -38,10 +40,13 @@ tests/test_c8_report_committed.py
 tests/test_c8_report_offline.py
 tests/test_c8_report_pointers.py
 tests/test_c8_report_private.py
+tests/test_c8_report_titles.py
 tests/test_c8_result_document.py
 tests/test_c8_reverts.py
 tests/test_c8_rewrites.py
 tests/test_c8_roots_bytes.py
 tests/test_c8_see_the_numbers.py
 tests/test_c8_settings_tables.py
+tests/test_c8_two_branches.py
+tests/test_c8_waiting_pairs.py
 tests/test_c8_workflow.py

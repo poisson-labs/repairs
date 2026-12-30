@@ -93,7 +93,6 @@ USAGE: dict[str, Callable[[db.Files], list[Any]]] = {
     "no --out": lambda made: ["dashboard", "--from", made.source],
     "neither": lambda made: ["dashboard"],
     "--repo without --branch": lambda made: [*made.args(), "--repo", "acme/shop"],
-    "--branch without --repo": lambda made: [*made.args(), "--branch", "main"],
     "--json": lambda made: [*made.args(), "--json"],
     "--inferred": lambda made: [*made.args(), "--inferred"],
     "--window-days": lambda made: [*made.args(), "--window-days", "30"],
@@ -115,6 +114,13 @@ def test_c8_125_a_wrong_command_line_is_usage_and_exit_2(tmp_path: Path, case: s
     assert "invalid choice" not in done.err, "the command is there, and it is its own options that are wrong"
     assert [name for name in lv.tree(tmp_path) if name != "home/"] == before
     assert not made.out.exists()
+
+
+def test_c8_125_a_branch_without_a_repo_is_enough_and_writes_its_page(tmp_path: Path) -> None:
+    made = db.Files(tmp_path, [db.rich(0), db.rich(1, branch="develop"), db.rich(2, branch="develop")])
+    done = run(made, "--branch", "develop")
+    assert (done.code, done.raw_out, done.raw_err) == (0, b"Wrote the dashboard from 2 results lines.\n", b"")
+    assert made.page().title == "Repairs dashboard, acme/shop, develop"
 
 
 def checkout_by_hand(made: db.Files) -> Path:
@@ -141,7 +147,7 @@ REFUSALS: dict[str, tuple[str, Callable[[Path], db.Files], Callable[[db.Files], 
     "newer_results": ("newer_results", lambda root: db.Files(root, [db.line(0), db.line(1), db.line(2, schema="poisson-repairs.result/2")]), lambda made: [], db.NEWER_LINE.format(n=3)),
     "empty: no byte": ("empty", lambda root: db.Files(root, b""), lambda made: [], db.EMPTY_FILE),
     "empty: no line of the series asked for": ("empty", lambda root: db.Files(root), lambda made: ["--repo", "acme/store", "--branch", "main"], db.EMPTY),
-    "several": ("several", lambda root: db.Files(root, [db.line(0), db.line(1, branch="develop")]), lambda made: [], db.SEVERAL),
+    "several": ("several", lambda root: db.Files(root, [db.line(0), db.line(1, branch="develop")]), lambda made: [], db.SEVERAL.format(pairs="acme/shop develop, acme/shop main")),
     "series: a repo that is no slug": ("series", lambda root: db.Files(root), lambda made: ["--repo", "shop", "--branch", "main"], db.SERIES),
     "series: a branch of two words": ("series", lambda root: db.Files(root), lambda made: ["--repo", "acme/shop", "--branch", "two words"], db.SERIES),
     "kind: a by-model document as the results file": ("kind", lambda root: db.Files(root, db.blob(db.by_model())), lambda made: [], db.KIND["--from"]),
@@ -222,7 +228,7 @@ def test_c8_125_a_run_with_two_faults_has_the_answer_of_the_first_check(tmp_path
     assert said(made, "--out", checkout_by_hand(made), "--repo", "shop", "--branch", "main") == f"poisson-repairs: {db.CHECKOUT}\n"
     # The results file's own faults before the private documents'; --private before --cost.
     made = db.Files(tmp_path / "b", [db.line(0), db.line(1, branch="develop")], by_model=b"junk\n", cost=b"junk\n")
-    assert said(made) == f"poisson-repairs: {db.SEVERAL}\n"
+    assert said(made) == f"poisson-repairs: {db.SEVERAL.format(pairs='acme/shop develop, acme/shop main')}\n"
     assert said(made, "--repo", "acme/shop", "--branch", "main") == f"poisson-repairs: {db.PRIVATE.format(option='--private')}\n"
     # A private document's faults before the write's.
     made = db.Files(tmp_path / "c", cost=db.cost(repo="store"))

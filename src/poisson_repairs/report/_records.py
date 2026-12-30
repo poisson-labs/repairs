@@ -129,6 +129,19 @@ class Inputs:
         _pairs(self.suggestions, "suggestions")
 
 
+def keep_waiting(inputs: Inputs, count: int) -> None:
+    """Keep the count of confirmed pairs the working tree holds and the measured head does not
+    beside the record, for the plain report. It is no field of it: its fields, its text and what
+    it is equal to stay."""
+    object.__setattr__(inputs, "_waiting", count)
+
+
+def waiting(inputs: Inputs) -> int:
+    """The count that was kept; 0 for a record built by hand."""
+    found: int = getattr(inputs, "_waiting", 0)
+    return found
+
+
 @dataclass(frozen=True, kw_only=True)
 class Report:
     """One report: its inputs, the engine's links, the suggested pairs that are not confirmed,

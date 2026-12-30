@@ -18,7 +18,7 @@ WORKFLOW, CONFIG = a.WORKFLOW_PATH, a.CONFIG_PATH
 #: The last line of every run: how to see the numbers the Action keeps.
 SEE = (
     "To see the numbers after the first run: git fetch origin poisson-repairs && git show FETCH_HEAD:results.jsonl > ../results.jsonl"
-    " && poisson-repairs dashboard --from ../results.jsonl --out ../repairs.html"
+    " && poisson-repairs dashboard --from ../results.jsonl --out ../repairs.html --branch {branch}"
 )
 
 
@@ -27,14 +27,14 @@ def init(repo: w.Repo | Path, *args: Any, env: dict[str, str] | None = None, cwd
     return w.command("init", *args, cwd=cwd or root, env=env)
 
 
-def said(done: w.Done) -> list[str]:
+def said(done: w.Done, branch: str = "main") -> list[str]:
     """A run that was not refused: exit 0, nothing on standard error, one line for each file and
-    then the line that says how to see the numbers. Returns the two."""
+    then the line that says how to see the numbers of the branch. Returns the two."""
     assert done.code == 0, (done.code, done.err)
     assert done.raw_err == b""
     assert done.out.endswith("\n")
     lines = done.out[:-1].split("\n")
-    assert len(lines) == 3 and lines.pop() == SEE
+    assert len(lines) == 3 and lines.pop() == SEE.format(branch=branch)
     assert len(lines) == 2 and all(line.strip() for line in lines) and lines[0] != lines[1], lines
     return lines
 
@@ -176,12 +176,12 @@ def branches_in(text: str) -> list[Any]:
 def test_c8_117_the_branch_is_the_one_given_or_else_the_current_one(tmp_path: Path) -> None:
     repo = a.town(tmp_path / "shop")
     action = a.act()
-    said(init(repo, "--branch", "release/2.x"))
+    said(init(repo, "--branch", "release/2.x"), "release/2.x")
     text = (repo.root / WORKFLOW).read_text(encoding="utf-8")
     assert text == action.workflow_text(branch="release/2.x") and branches_in(text) == ["release/2.x"]
     (repo.root / WORKFLOW).unlink()
     repo.branch("trunk-1")
-    said(init(repo))
+    said(init(repo), "trunk-1")
     text = (repo.root / WORKFLOW).read_text(encoding="utf-8")
     assert text == action.workflow_text(branch="trunk-1") and branches_in(text) == ["trunk-1"]
     # The option wins over the branch checked out.
@@ -244,7 +244,7 @@ def test_c8_117_the_current_branch_is_held_to_the_same_rule(tmp_path: Path, name
 @pytest.mark.parametrize("name", ["a", "9", "x" * 200, "Rel_1.2-rc/x.y", "feature/a/b/c", "v1.0"])
 def test_c8_117_a_branch_name_inside_the_rule_is_taken_and_written_in_single_quotes(tmp_path: Path, name: str) -> None:
     repo = a.town(tmp_path / "shop")
-    said(init(repo, "--branch", name))
+    said(init(repo, "--branch", name), name)
     text = (repo.root / WORKFLOW).read_text(encoding="utf-8")
     found = branches_in(text)
     assert found == [name] and type(found[0]) is str, "the name is not a quoted scalar"

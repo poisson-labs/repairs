@@ -11,7 +11,7 @@ from poisson_repairs.collect._command import DEFAULT_API_URL
 from ._candidates import candidates, to_line, to_text
 from ._gather import confirm, read, titles
 from ._records import RESULTS_UNREADABLE, ReportError
-from ._render import render
+from ._render import render, render_titled
 from ._report import report
 
 RECORDED = (
@@ -35,6 +35,12 @@ def _refused(error: Exception) -> int:
     return 1
 
 
+def _for_terminal(text: str) -> str:
+    """The text with `?` for each character the terminal's encoding does not have."""
+    encoding = sys.stdout.encoding
+    return text.encode(encoding, "replace").decode(encoding)
+
+
 def _print(text: str) -> int:
     sys.stdout.write(text)
     sys.stdout.flush()
@@ -53,8 +59,9 @@ def run_report(
     as_json: bool,
     environ: Mapping[str, str],
 ) -> int:
-    """Prints the plain report, or with `as_json` the result document and one newline. The
-    results file is only read. Returns the exit code: 0 done, 1 refused."""
+    """Prints the plain report, or with `as_json` the result document and one newline. When
+    standard output is a terminal, the plain report has both titles of each repair. The results
+    file is only read. Returns the exit code: 0 done, 1 refused."""
     try:
         inputs = read(
             checkout,
@@ -71,7 +78,14 @@ def run_report(
             except OSError:
                 raise ReportError(RESULTS_UNREADABLE, reason="results") from None
         made = report(inputs, inferred=inferred, earlier=earlier)
-        text = made.line + "\n" if as_json else render(made)
+        if as_json:
+            text = made.line + "\n"
+        elif sys.stdout.isatty():
+            shown = [link for link in made.linked.links if link.basis != "inferred"]
+            named = titles(checkout, [i for one in shown for i in (one.repairing, one.repaired)])
+            text = _for_terminal(render_titled(made, named))
+        else:
+            text = render(made)
     except (CollectError, ReportError) as error:
         return _refused(error)
     return _print(text)
@@ -99,8 +113,7 @@ def run_candidates(
         found = candidates(inputs)
         if sys.stdout.isatty():
             named = titles(checkout, [i for one in found for i in (one.repairing, one.repaired)])
-            encoding = sys.stdout.encoding
-            text = to_text(found, named).encode(encoding, "replace").decode(encoding)
+            text = _for_terminal(to_text(found, named))
         else:
             text = "".join(to_line(candidate) + "\n" for candidate in found)
     except (CollectError, ReportError) as error:

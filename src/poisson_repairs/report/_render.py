@@ -4,13 +4,15 @@ from __future__ import annotations
 
 import datetime as dt
 import json
+from collections.abc import Mapping
 from typing import Any
 
 from poisson_graph.defects import CLASSES
 
-from poisson_repairs.collect._records import near_miss_pulls
+from poisson_repairs.collect._records import near_miss_pulls, other_repos
 
-from ._records import TOO_SMALL, Report
+from ._candidates import shown
+from ._records import TOO_SMALL, Report, waiting
 
 # --- the fixed sentences ------------------------------------------------------------------------
 #
@@ -62,6 +64,15 @@ RECORD_ONE = (
     "records a repair this report did not find."
 )
 
+WAITING = (
+    "Waiting: {pairs} in .poisson/repairs/confirmed.jsonl {are} not committed on the measured "
+    "branch yet. A pair counts once it is."
+)
+
+NO_PART_HERE = "poisson.toml has no part in a repo named {repo}. "
+OTHER_REPOS = "The repos its parts name: {named}."
+NO_REPO_NAMED = "None of its parts names a repo."
+
 #: The days the curve is printed at, with the window.
 CURVE_DAYS = (7, 14)
 
@@ -92,6 +103,15 @@ def rate_line(rate: Document) -> str:
     )
 
 
+def first_day(oldest: dt.datetime, window: int) -> str | None:
+    """The day, in UTC, on which a landing of this time is as old as the window; None when it is
+    past the last year there is."""
+    try:
+        return (oldest + dt.timedelta(days=window)).astimezone(dt.UTC).date().isoformat()
+    except OverflowError:
+        return None
+
+
 def render(report: Report) -> str:
     """The plain report as one text ending in a newline."""
     if not isinstance(report, Report):
@@ -99,9 +119,17 @@ def render(report: Report) -> str:
     return _Page(report).text()
 
 
+def render_titled(report: Report, titles: Mapping[str, str]) -> str:
+    """The plain report for a terminal: each repair is followed by the titles of its two changes.
+    `titles` has one for each landing a printed link names. A title is text from the repository
+    and goes through `shown`."""
+    return _Page(report, titles).text()
+
+
 class _Page:
-    def __init__(self, report: Report) -> None:
+    def __init__(self, report: Report, titles: Mapping[str, str] | None = None) -> None:
         self.report = report
+        self.titles = titles
         self.doc: Document = json.loads(report.line)
         self.window: int = self.doc["window_days"]
         self.read: bool = self.doc["github"] == "read"
@@ -167,11 +195,7 @@ class _Page:
         if self.doc["landings"]["matured"]:
             return None
         landings = self.report.inputs.collected.document.landings
-        try:
-            day = min(landing.at for landing in landings) + dt.timedelta(days=self.window)
-        except OverflowError:
-            return None
-        return day.astimezone(dt.UTC).date().isoformat()
+        return first_day(min(landing.at for landing in landings), self.window)
 
     def family(self, heading: str, name: str) -> list[str]:
         value = self.doc[name]
@@ -201,13 +225,21 @@ class _Page:
             lines.append(f"Near misses: {value['near_misses']}" + (f" ({pulls})" if pulls else ""))
             if value["near_misses"]:
                 lines.append(WRITE_THE_LINE)
-        if name == "confirmed" and not links:
-            lines.append(RECORD_ONE)
+        if name == "confirmed":
+            count = waiting(self.report.inputs)
+            if count:
+                pairs, are = ("1 pair", "is") if count == 1 else (f"{count} pairs", "are")
+                lines.append(WAITING.format(pairs=pairs, are=are))
+            if not links:
+                lines.append(RECORD_ONE)
         for link in links:
             lines.append(
                 f"{self.landing(link.repairing)} repaired {self.landing(link.repaired)} "
                 f"after {format(link.days, '.1f')} days"
             )
+            if self.titles is not None:
+                lines.append(f"  Later:   {shown(self.titles[link.repairing])}")
+                lines.append(f"  Earlier: {shown(self.titles[link.repaired])}")
         for line in unresolved:
             target = line.target
             if line.reason == "other_repo":
@@ -310,16 +342,23 @@ class _Page:
             if self.labeled:
                 lines.append(f"{group}, labeled: {self.rate(rates['labeled'])}")
             lines.append(f"{group}, reverts: {self.rate(rates['revert'])}")
+            lines.append(f"{group}, confirmed: {self.rate(rates['confirmed'])}")
         return lines
 
     def by_node(self) -> list[str]:
+        heading = "By part of the system"
         groups = self.doc["by_node"]
         if groups is None:
-            return []
+            elsewhere = other_repos(self.report.inputs.collected)
+            if elsewhere is None:
+                return []
+            repo, named = elsewhere
+            rest = OTHER_REPOS.format(named=", ".join(named)) if named else NO_REPO_NAMED
+            return [heading, NO_PART_HERE.format(repo=repo) + rest]
         ordered = {name: rates for name, rates in groups.items() if name != "(none)"}
         if "(none)" in groups:
             ordered["(none)"] = groups["(none)"]
-        return self.groups("By part of the system", ordered)
+        return self.groups(heading, ordered)
 
     def suggested(self) -> list[str]:
         if not self.report.suggested:

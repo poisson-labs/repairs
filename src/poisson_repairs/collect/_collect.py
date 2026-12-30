@@ -36,6 +36,7 @@ from ._records import (
     is_name,
     is_slug,
     keep_near_miss_pulls,
+    keep_other_repos,
 )
 
 SETTINGS_FILE = ".poisson/repairs.toml"
@@ -127,7 +128,8 @@ def collect(
         tagged, tags_skipped = read_releases(git, entries, pattern)
         setup = read_blob(git, tip, SETUP_FILE)
 
-    nodes = node_reader(setup, repo=slug.split("/", 1)[1].lower())
+    short = slug.split("/", 1)[1].lower()
+    nodes = node_reader(setup, repo=short)
     joined = _Joined.offline(entries) if github is None else _Joined.read(github, slug, entries)
     landings = tuple(
         d.Landing(
@@ -161,6 +163,9 @@ def collect(
         tags_skipped=tags_skipped,
     )
     keep_near_miss_pulls(collected, joined.near_miss_pulls)
+    elsewhere = nodes.elsewhere() if nodes is not None else None
+    if elsewhere is not None:
+        keep_other_repos(collected, short, elsewhere)
     return collected
 
 

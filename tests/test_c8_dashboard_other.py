@@ -153,26 +153,26 @@ def test_c8_144_a_curve_not_read_is_one_sentence_and_nothing_else() -> None:
 
 def test_c8_144_by_class_has_the_three_classes_in_order() -> None:
     made = db.rich(0)
-    made["by_class"] = {"docs": {"labeled": None, "revert": db.rate(0, 9)}, "product": {"labeled": db.rate(5, 40), "revert": db.rate(2, 40)}, "tests_ci": {"labeled": db.rate(1, 7), "revert": None}}
+    made["by_class"] = {"docs": {"labeled": None, "revert": db.rate(0, 9), "confirmed": db.rate(4, 9)}, "product": {"labeled": db.rate(5, 40), "revert": db.rate(2, 40), "confirmed": db.rate(3, 40)}, "tests_ci": {"labeled": db.rate(1, 7), "revert": None, "confirmed": None}}
     page = db.page([made])
     table = page.table("by-class")
     assert page.section("by-class").tags() == ["h2", "table"]
-    assert table.head == ["Class", "Labeled", "Reverts"]
+    assert table.head == ["Class", "Labeled", "Reverts", "Confirmed"]
     assert table.rows == [
-        ["product", "12.5% (5 of 40), 95% interval 5.5% to 26.1%", db.rate_line(made["by_class"]["product"]["revert"])],
-        ["tests_ci", db.rate_line(made["by_class"]["tests_ci"]["labeled"]), "no matured landing"],
-        ["docs", "no matured landing", db.rate_line(made["by_class"]["docs"]["revert"])],
+        ["product", "12.5% (5 of 40), 95% interval 5.5% to 26.1%", db.rate_line(made["by_class"]["product"]["revert"]), db.rate_line(made["by_class"]["product"]["confirmed"])],
+        ["tests_ci", db.rate_line(made["by_class"]["tests_ci"]["labeled"]), "no matured landing", "no matured landing"],
+        ["docs", "no matured landing", db.rate_line(made["by_class"]["docs"]["revert"]), db.rate_line(made["by_class"]["docs"]["confirmed"])],
     ]
 
 
 def test_c8_144_by_part_of_the_system_has_one_row_per_part_in_text_order_with_none_last() -> None:
     made = db.rich(0)
     parts = ("zeta", "(none)", "Beta", "alpha", "10-ten", "2-two", "(other)")
-    made["by_node"] = {name: {"labeled": db.rate(1 + i, 20 + i), "revert": db.rate(i, 20 + i)} for i, name in enumerate(parts)}
+    made["by_node"] = {name: {"labeled": db.rate(1 + i, 20 + i), "revert": db.rate(i, 20 + i), "confirmed": db.rate(9 + i, 20 + i)} for i, name in enumerate(parts)}
     page = db.page([made])
     table = page.table("by-node")
     assert page.section("by-node").tags() == ["h2", "table"]
-    assert table.head == ["Part of the system", "Labeled", "Reverts"]
+    assert table.head == ["Part of the system", "Labeled", "Reverts", "Confirmed"]
     order = sorted(name for name in parts if name != "(none)") + ["(none)"]
     assert order == ["(other)", "10-ten", "2-two", "Beta", "alpha", "zeta", "(none)"]
-    assert table.rows == [[name, db.rate_line(made["by_node"][name]["labeled"]), db.rate_line(made["by_node"][name]["revert"])] for name in order]
+    assert table.rows == [[name, db.rate_line(made["by_node"][name]["labeled"]), db.rate_line(made["by_node"][name]["revert"]), db.rate_line(made["by_node"][name]["confirmed"])] for name in order]

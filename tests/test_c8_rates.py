@@ -24,8 +24,8 @@ def test_c8_36_every_rate_in_the_document_is_proves_wilson_interval_to_the_last_
     doc = r.result(r.mixed_case(), inferred=True)
     found = rates_in(doc)
     # labeled, revert, confirmed; the inferred low and high; two periods; three classes and three
-    # node groups, each with a labeled and a revert rate.
-    assert len(found) == 3 + 2 + 2 + 6 + 6
+    # node groups, each with a labeled, a revert and a confirmed rate.
+    assert len(found) == 3 + 2 + 2 + 9 + 9
     s = r.stats()
     for rate in found:
         k, n = rate["k"], rate["n"]
@@ -48,14 +48,16 @@ def test_c8_36_each_place_a_rate_is_written_has_that_places_own_counts() -> None
     classes = r.tallies(given, linked, "class")
     assert set(doc["by_class"]) == {"product", "tests_ci", "docs"}
     for cls, rates in doc["by_class"].items():
-        assert set(rates) == {"labeled", "revert"}
+        assert set(rates) == {"labeled", "revert", "confirmed"}
         assert rates["labeled"] == r.tally_rate(classes[("labeled", cls)])
         assert rates["revert"] == r.tally_rate(classes[("revert", cls)])
+        assert rates["confirmed"] == r.tally_rate(classes[("confirmed", cls)])
     nodes = r.tallies(given, linked, "node")
     assert set(doc["by_node"]) == {"agent", "pricing", "(none)"}
     for group, rates in doc["by_node"].items():
         assert rates["labeled"] == r.tally_rate(nodes[("labeled", group)])
         assert rates["revert"] == r.tally_rate(nodes[("revert", group)])
+        assert rates["confirmed"] == r.tally_rate(nodes[("confirmed", group)])
     assert [period["rate"] for period in doc["periods"]] == [r.rate(10, 17), r.rate(0, 8)]
 
 
@@ -119,11 +121,11 @@ def test_c8_36_wilson_is_always_given_the_level_by_name(monkeypatch: pytest.Monk
 def test_c8_40_with_no_matured_landing_every_rate_is_null(window: int) -> None:
     given = r.young_case(window=window, changes=[r.change("review at merge", r.BASE + r.DAY)])
     doc = r.result(given, inferred=True)
-    assert doc["landings"] == {"all": 4, "matured": 0, "with_pr": 4}
+    assert doc["landings"] == {"all": 4, "matured": 0, "with_pr": 4, "oldest": r.stamp(r.BASE)}
     assert doc["labeled"]["rate"] is None and doc["revert"]["rate"] is None and doc["confirmed"]["rate"] is None
     assert (doc["inferred"]["low"], doc["inferred"]["high"], doc["inferred"]["interval"]) == (None, None, None)
     assert [period["rate"] for period in doc["periods"]] == [None, None]
-    assert all(rates == {"labeled": None, "revert": None} for rates in doc["by_class"].values())
+    assert all(rates == {"labeled": None, "revert": None, "confirmed": None} for rates in doc["by_class"].values())
     assert rates_in(doc) == []
     # The counts that are not rates are still true counts.
     assert doc["labeled"]["repairing"] == 1 and doc["labeled"]["repaired"] == 1 and doc["labeled"]["repaired_in_window"] == 0

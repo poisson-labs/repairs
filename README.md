@@ -53,6 +53,9 @@ and the dashboard, one HTML page drawn from the results file.
 
 ## Install
 
+Repairs needs Python 3.11 or later, and the one that macOS ships is older: its pip answers
+"from versions: none" and does not say why.
+
     python3 -m venv .venv && source .venv/bin/activate
     pip install poisson-repairs
 
@@ -65,7 +68,8 @@ a small project whose history is finished, so your numbers will be the ones belo
     git clone https://github.com/sstephenson/bats.git && cd bats
     poisson-repairs report --offline
 
-It prints, in full:
+Into a pipe or a file it prints this, in full. At a terminal each repair is also followed by the
+titles of its two changes:
 
     Repairs report
     Repo: sstephenson/bats
@@ -104,8 +108,11 @@ It prints, in full:
 
     By class
     product, reverts: 3.2% (2 of 63), 95% interval 0.9% to 10.9%
+    product, confirmed: 0.0% (0 of 63), 95% interval 0.0% to 5.7%
     tests_ci, reverts: 0.0% (0 of 11), 95% interval 0.0% to 25.9%
+    tests_ci, confirmed: 0.0% (0 of 11), 95% interval 0.0% to 25.9%
     docs, reverts: 0.0% (0 of 16), 95% interval 0.0% to 19.4%
+    docs, confirmed: 0.0% (0 of 16), 95% interval 0.0% to 19.4%
 
     Limits
     Changes are not independent trials (one session can produce several), so each interval is the binomial's and may be too narrow.
@@ -148,6 +155,10 @@ earlier landings it rewrote (by `git blame --first-parent`), the parts of the sy
 belong to (from `poisson.toml` at the head, when there is one), and, with GitHub read, the pull
 request it was merged as and the issues and pull requests its `Repairs #N` lines name. Release
 tags (`v1.2.3` by default) are kept with the landing each one holds.
+
+`poisson.toml` is Poisson Graph's setup file. A part's `repo` there has to be what follows the
+slash of `owner/name`, in lower case. When the file has parts and none of them is in the measured
+repo, `report` says which name it looked for and which names the file has.
 
 A path is checked against `ignore`, then `tests_ci`, then `docs`; one that matches none is
 product. By default nothing is ignored, `tests_ci` is `tests/**`, `test/**`, `**/test_*.py`,
@@ -236,7 +247,9 @@ The same for every command:
 | 2 | the command line is wrong: the usage on standard error, or with no command at all the whole help |
 
 An interrupt exits 130. A refusal's sentence is fixed text: it names no path, address, branch,
-tag, commit, person or token, and of a file's bad line it gives the line's number at most.
+tag, commit, person or token, and of a file's bad line it gives the line's number at most. One
+sentence of `dashboard` is the exception: when a results file holds several repos or branches, it
+lists them, so that one can be picked.
 
 ## `report`
 
@@ -367,15 +380,18 @@ The blocks, in order. One marked "when" is left out otherwise.
 | `Repairs report` | the repo, the branch, the head, the time counted to, the window, and the counts of landings; while none has matured, the day the first rate can come |
 | `Labeled repairs` | the defect rate, the repair share, the links, the `Repairs` lines that link to nothing and why, the near misses and the pull requests that hold them |
 | `Reverts` | the same for reverts |
-| `Confirmed links` | the same for confirmed pairs |
+| `Confirmed links` | the same for confirmed pairs, and how many pairs wait for their commit |
 | `Inferred from code alone` | when `--inferred` is given: the low and high rates and the range |
 | `Escapes` | one line per kind of evidence, with the releases that held an unrepaired landing or shipped its repair |
 | `Share repaired by day` | the labeled curve at days 7 and 14 and at the window, each only once a landing has been on the branch that long; on a branch younger than 7 days, the one day the curve reaches; a sentence in its place until a landing has gone a whole day without a repair |
 | `Periods` | when a process change is declared: each period's rate, and each comparison |
-| `By class` | the labeled and revert rates of product, tests and CI, and docs |
-| `By part of the system` | when a landing belongs to a part named in `poisson.toml`: the same per part |
+| `By class` | the labeled, revert and confirmed rates of product, tests and CI, and docs |
+| `By part of the system` | when a landing belongs to a part named in `poisson.toml`: the same per part. When the file has parts and none is in this repo: one line that says so |
 | `Suggested, not counted` | when the working tree has suggested pairs that are not confirmed |
 | `Limits` | three sentences, every time |
+
+At a terminal each repair is followed by two more lines, `Later:` and `Earlier:`, with the title of
+each change, cleaned as `candidates` cleans them. Into a pipe or a file the report holds no title.
 
 These sentences are fixed text, with the window's own number:
 
@@ -399,6 +415,11 @@ These sentences are fixed text, with the window's own number:
   numbers in brackets beside the count are the pull requests to open.
 - `poisson-repairs candidates lists pairs worth a look; poisson-repairs confirm <from> <to>
   records a repair this report did not find.` under `Confirmed links`, when there are none.
+- `Waiting: 2 pairs in .poisson/repairs/confirmed.jsonl are not committed on the measured branch
+  yet. A pair counts once it is.` under `Confirmed links`, when the working tree's file holds pairs
+  that the head's does not.
+- `poisson.toml has no part in a repo named shop. The repos its parts name: harbor, prices.` under
+  `By part of the system`, or `None of its parts names a repo.` as its second half.
 - `No interval is given for this curve.`, or in place of the curve, `No change has gone
   a whole day without a repair yet, so there is no share.`, while every landing is less than a day
   old or was repaired within its first day.
@@ -473,18 +494,21 @@ one newline. Every key is always there; a value that does not apply is null.
 | `window_days`, `min_lines` | the settings it was computed under |
 | `versions` | the installed `poisson-repairs`, `poisson-graph` and `poisson-prove` |
 | `github` | `"read"` or `"not_read"` |
-| `landings` | `all`, `matured`, `with_pr` |
-| `labeled`, `revert`, `confirmed` | each `repairing`, `repaired`, `repaired_in_window`, `rate` and `unresolved` by reason; `labeled` also has `issue_repairs` and `near_misses` |
+| `landings` | `all`, `matured`, `with_pr`, and `oldest`, the time of the oldest landing |
+| `labeled`, `revert`, `confirmed` | each `repairing`, `repaired`, `repaired_in_window`, `rate` and `unresolved` by reason; `labeled` also has `issue_repairs`, `near_misses` and `near_miss_pulls`, the numbers of the pull requests that hold a near miss, each once, lowest first |
 | `inferred` | `{"on": false}`, or `on`, `low`, `high` and `interval` |
 | `escapes` | per kind of evidence: `links`, and `tag`, `held` and `shipped` for every release |
 | `curve` | `family`, `days` and `repaired_share` |
 | `periods` | `name`, `from`, `to` and `rate` for each period |
 | `comparisons` | `before`, `after`, `at`, `p`, `p_holm`, `difference`, `smallest_fall`, `word`, `first_seen` and `hindsight` for each process change |
-| `by_class`, `by_node` | the labeled and revert rates of each class and each part |
+| `by_class`, `by_node` | the `labeled`, `revert` and `confirmed` rates of each class and each part |
 | `new_links` | each link no earlier line of `--results` listed: `from`, `to`, `from_pr`, `to_pr`, `basis`, `class`, `days` and `escape` |
 
 A rate is `k`, `n`, `share`, `lo`, `hi`, `level` and `method`, or null when `n` is 0. The
 document holds no title, body, path or name of a person.
+
+A line written by 0.1.1 or earlier has no `oldest`, no `near_miss_pulls` and no `confirmed` rate in
+`by_class` and `by_node`. Every command here still reads it, and 0.1.1 reads a line that has them.
 
 **One head, one document.** Everything that can change the document is read as committed at the
 head: the settings, `poisson.toml` and the confirmed pairs. An edit in the working tree changes
@@ -535,6 +559,7 @@ records that the landing `<from>` repaired the earlier landing `<to>`, each give
 commit id. It appends `{"from": "<from>", "to": "<to>"}` to `.poisson/repairs/confirmed.jsonl` in
 the working tree, written whole, and prints `Recorded. It is counted once
 .poisson/repairs/confirmed.jsonl is committed on the measured branch.`, or `Already recorded.`
+Until then the plain report counts it under `Waiting`.
 It reads git only and commits nothing. A pair is refused when either is not a full id, when they
 are the same, when either is not a landing of the branch, or when `<to>` is not the earlier one.
 
@@ -673,7 +698,7 @@ written into the workflow in single quotes with nothing to escape. The results b
 `poisson-repairs`, is refused as the branch to measure: `append` never measures the branch it
 writes to, so that workflow would fail on every push. `init` reads nothing of
 GitHub and runs no git command but `rev-parse` and `symbolic-ref`. It prints one line per file,
-and then the commands that draw a page of the numbers once the Action has run.
+and then the commands that draw a page of the branch's numbers once the Action has run.
 Commit both files on the measured branch to start the Action.
 
 **The workflow** runs on `push` to the measured branch only, so on every merge, and on no other
@@ -1005,7 +1030,8 @@ writes it.
 | `--out <file>` | required. Where the page is written. Its folder must exist |
 | `--private <file>` | a by-model document, as `by-model --out` writes one |
 | `--cost <file>` | a cost document, as `cost --out` writes one |
-| `--repo <owner/name>`, `--branch <name>` | which repo and branch the page is for, when the file holds more than one. Given together or not at all |
+| `--branch <name>` | which branch the page is for, when the file holds more than one |
+| `--repo <owner/name>` | which repo, when two in the file have that branch. Given only with `--branch` |
 
 No path has a default: the command reads the files it is given and nothing else. It reads no
 environment variable, runs no program, `git` included, and opens no connection. On success it
@@ -1017,7 +1043,8 @@ After the Action's first run, in the checkout:
     git show FETCH_HEAD:results.jsonl > ../results.jsonl
     poisson-repairs dashboard --from ../results.jsonl --out ../repairs.html
 
-The first line is needed each time there are new numbers: a clone holds the results branch only
+When two branches are measured, add `--branch <name>` to the last line, as the line `init` prints
+has it. The first line is needed each time there are new numbers: a clone holds the results branch only
 as it was when last fetched, and a clone of a single branch does not hold it at all.
 
 For a repository GitHub does not show to you, or one that is not on GitHub, a page can be drawn
@@ -1029,16 +1056,17 @@ from git alone. Its one line has no labeled repairs, and the page says so:
 ### What the page shows
 
 The header gives the repo, the branch, and the latest line's head, time, window, counts of
-changes and versions. Then, each under its own heading:
+changes and versions, and, while no change is as old as the window, the day the first rate can
+come. Then, each under its own heading:
 
 | section | holds |
 |---|---|
-| Labeled repairs, Reverts, Confirmed links | for each kind of evidence on its own: the latest line's defect rate with its interval, its repair share, a chart of the rate on every results line, and its unresolved lines by reason, or the count alone when there are none |
+| Labeled repairs, Reverts, Confirmed links | for each kind of evidence on its own: the latest line's defect rate with its interval, its repair share, a chart of the rate on every results line, and its unresolved lines by reason, or the count alone when there are none. Labeled repairs also has the near misses and the pull requests that hold them |
 | Inferred from code alone | when any line was computed with `--inferred`: the low and high rates, the range, and their chart |
 | Escapes | per kind of evidence, the count and each release's two counts |
 | Share repaired by day | the labeled curve at days 7, 14 and the window, each only once a landing has been on the branch that long (on a younger branch, the one day the curve reaches), and its step chart; until a landing has gone a whole day without a repair, one sentence in their place |
 | Periods | when a process change is declared: each period's rate, and each change against the period before it with its word, p-values, interval and the smallest fall it could have caught |
-| By class, By part of the system | the labeled and revert rates of each class and each part |
+| By class, By part of the system | the labeled, revert and confirmed rates of each class and each part |
 | Every results line, Links | every line's numbers and every link, each in a table that stays closed until opened |
 | Limits | what the numbers cannot say |
 
@@ -1056,7 +1084,8 @@ is thinned, sampled or left out, and the page grows by a fixed amount per line: 
   inferred links are counted apart, each in its own section, column or row, and no row totals
   them.
 - No zero in place of a number that is not there. A rate with no matured change is written as a
-  sentence; a labeled number of a line that did not read GitHub is written `not read`.
+  sentence; a labeled number of a line that did not read GitHub is written `not read`; and a
+  confirmed rate that a line of 0.1.1 or earlier does not have is written `not in this line`.
 - No time but those the results file holds: the page does not say when it was written, so the
   same inputs give the same bytes on any machine.
 - No path, user name or host name.
@@ -1073,7 +1102,8 @@ change's name) is escaped as text and is never written into an attribute.
 ### What it refuses
 
 A refusal is one sentence on standard error and exit code 1, and writes no file. The sentence
-names an option or a line number, never a path and nothing of what a file holds.
+names an option or a line number, never a path and nothing of what a file holds, but for the repos
+and branches to pick from.
 
 | refusal | when |
 |---|---|
@@ -1083,8 +1113,8 @@ names an option or a line number, never a path and nothing of what a file holds.
 | a line was written by a newer `poisson-repairs` | its schema number is above 1 |
 | the file is not a results file | a landings document, a by-model or cost document, or a line of another command given to `--from` |
 | the results file is empty | a file of no bytes, as `git show` leaves when the results branch was not fetched |
-| no line for this repo and branch | a `--repo` and `--branch` the file does not hold |
-| more than one repo or branch | pass `--repo` and `--branch` |
+| no line for this repo and branch | a `--branch`, or a `--repo` and `--branch`, the file does not hold |
+| more than one repo or branch | the file holds several and none was picked, or two of its repos have the `--branch` given. The sentence lists every repo and branch the file holds |
 | a private document cannot be read, is of another kind, is newer, or is for another repo or branch | `--private` and `--cost`, each at most 16 MiB. A by-model document must name the same repo and branch; a cost document, which holds no branch, the same repo. Both name the repo without its owner, so two repos of one name under two owners are not told apart |
 | a private page inside a git checkout | below |
 | the page could not be written | the folder of `--out` is missing or not writable, or `--out` is a folder; and `--out` naming one of the inputs |

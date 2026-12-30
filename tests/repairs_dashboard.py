@@ -47,7 +47,7 @@ NEWER_LINE = "Line {n} of the results file was written by a newer poisson-repair
 EMPTY = "The results file has no line for this repo and branch."
 NO_DAY = "No change has gone a whole day without a repair yet, so there is no share."
 EMPTY_FILE = "The results file is empty: fetch the results branch and write the file from it again."
-SEVERAL = "The results file holds more than one repo or branch; pass --repo and --branch."
+SEVERAL = "The results file holds more than one repo or branch; pass --repo and --branch. It holds: {pairs}."
 SERIES = "--repo must be owner/name and --branch a branch name."
 KIND = {
     "--from": "The file given to --from is not a results file.",
@@ -204,7 +204,7 @@ def family(k: int, n: int, *, repairing: int = 6, repaired: int = 7, in_window: 
         "unresolved": {reason: 0 for reason in UNRESOLVED} | dict(unresolved or {}),
     }
     if labeled:
-        made |= {"issue_repairs": issue_repairs, "near_misses": near_misses}
+        made |= {"issue_repairs": issue_repairs, "near_misses": near_misses, "near_miss_pulls": []}
     return made
 
 
@@ -249,7 +249,7 @@ def line(place: int = 0, **changes: Any) -> dict[str, Any]:
         "window_days": 30, "min_lines": 3,
         "versions": {"poisson-repairs": "0.1.0", "poisson-graph": "0.2.0", "poisson-prove": "0.7.0"},
         "github": "read",
-        "landings": {"all": 120, "matured": 40, "with_pr": 90},
+        "landings": {"all": 120, "matured": 40, "with_pr": 90, "oldest": stamp(BASE - 90 * DAY)},
         "labeled": family(5, 40, repairing=11, repaired=9, labeled=True),
         "revert": family(2, 40, repairing=4, repaired=3),
         "confirmed": family(1, 40, repairing=2, repaired=1),
@@ -258,7 +258,7 @@ def line(place: int = 0, **changes: Any) -> dict[str, Any]:
         "curve": curve([round(0.004 * day, 3) for day in range(31)]),
         "periods": [period("baseline", None, None, 5, 40)],
         "comparisons": [],
-        "by_class": {cls: {"labeled": rate(5 - i, 40 - i), "revert": rate(2 - i, 40 - i)} for i, cls in enumerate(CLASSES)},
+        "by_class": {cls: {"labeled": rate(5 - i, 40 - i), "revert": rate(2 - i, 40 - i), "confirmed": rate(1, 40 - i)} for i, cls in enumerate(CLASSES)},
         "by_node": None,
         "new_links": [],
     }
@@ -847,7 +847,7 @@ TAGS = ("v0.1.0", "v0.2.0")
 def rich(place: int = 0, **changes: Any) -> dict[str, Any]:
     """A line with inference on, two releases, one declared process change, three parts of the
     system (the `(none)` group among them) and two new links."""
-    pairs = {name: {"labeled": rate(1 + i, 12 + i), "revert": rate(i, 12 + i)} for i, name in enumerate(("(none)", "billing", "cart"))}
+    pairs = {name: {"labeled": rate(1 + i, 12 + i), "revert": rate(i, 12 + i), "confirmed": rate(3, 12 + i)} for i, name in enumerate(("(none)", "billing", "cart"))}
     made = line(
         place,
         inferred=inferred_on(),

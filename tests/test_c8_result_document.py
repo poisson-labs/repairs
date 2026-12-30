@@ -113,7 +113,7 @@ def check_rate(rate: Any) -> None:
 
 
 def check_family(family: Any, *, labeled: bool) -> None:
-    assert tuple(sorted(family)) == tuple(sorted(FAMILY + (("issue_repairs", "near_misses") if labeled else ())))
+    assert tuple(sorted(family)) == tuple(sorted(FAMILY + (("issue_repairs", "near_misses", "near_miss_pulls") if labeled else ())))
     for key in ("repairing", "repaired", "repaired_in_window", *(("issue_repairs", "near_misses") if labeled else ())):
         assert is_whole(family[key]), key
     check_rate(family["rate"])
@@ -136,7 +136,7 @@ def check_shape(doc: dict[str, Any]) -> None:
     assert SECOND.fullmatch(doc["as_of"])
     assert is_whole(doc["window_days"]) and is_whole(doc["min_lines"])
     assert sorted(doc["versions"]) == ["poisson-graph", "poisson-prove", "poisson-repairs"] and all(isinstance(one, str) for one in doc["versions"].values())
-    assert sorted(doc["landings"]) == ["all", "matured", "with_pr"] and is_whole(doc["landings"]["all"]) and is_whole(doc["landings"]["matured"])
+    assert sorted(doc["landings"]) == ["all", "matured", "oldest", "with_pr"] and SECOND.fullmatch(doc["landings"]["oldest"]) and is_whole(doc["landings"]["all"]) and is_whole(doc["landings"]["matured"])
     assert is_whole(doc["landings"]["with_pr"]) if read else doc["landings"]["with_pr"] is None
     if read:
         check_family(doc["labeled"], labeled=True)
@@ -190,7 +190,8 @@ def check_shape(doc: dict[str, Any]) -> None:
     assert sorted(doc["by_class"]) == ["docs", "product", "tests_ci"]
     groups = [*doc["by_class"].values(), *(doc["by_node"] or {}).values()]
     for pair in groups:
-        assert sorted(pair) == ["labeled", "revert"]
+        assert sorted(pair) == ["confirmed", "labeled", "revert"]
+        check_rate(pair["confirmed"])
         check_rate(pair["labeled"])
         check_rate(pair["revert"])
         if not read:
@@ -337,7 +338,7 @@ def test_c8_108_landings_are_the_engines_counts_and_the_landings_that_carry_a_pu
     landings = given.collected.document.landings
     tally = overall[("revert", "all")]
     read = given.collected.github == "read"
-    assert doc["landings"] == {"all": tally.landings, "matured": tally.matured, "with_pr": sum(one.pr is not None for one in landings) if read else None}
+    assert doc["landings"] == {"all": tally.landings, "matured": tally.matured, "with_pr": sum(one.pr is not None for one in landings) if read else None, "oldest": r.stamp(min(one.at for one in landings))}
     assert doc["landings"]["all"] == len(landings)
     assert doc["github"] == given.collected.github
     assert (doc["repo"], doc["branch"], doc["head"]) == (given.collected.document.repo, given.collected.document.branch, landings[-1].id)
@@ -360,7 +361,7 @@ def test_c8_108_each_familys_five_counts_are_its_tallys_and_its_unresolved_has_a
         assert all(type(count) is int for count in found["unresolved"].values())
         if family == "labeled":
             assert found["issue_repairs"] == tally.issue_repairs and found["near_misses"] == given.collected.near_misses
-            assert sorted(found) == sorted(FAMILY + ("issue_repairs", "near_misses"))
+            assert sorted(found) == sorted(FAMILY + ("issue_repairs", "near_misses", "near_miss_pulls"))
         else:
             assert sorted(found) == sorted(FAMILY)
 
@@ -399,6 +400,7 @@ def test_c8_108_by_class_has_all_three_classes_each_with_the_engines_counts(case
         assert doc["by_class"][cls] == {
             "labeled": r.tally_rate(by_class[("labeled", cls)]) if read and ("labeled", cls) in by_class else None,
             "revert": r.tally_rate(by_class[("revert", cls)]) if ("revert", cls) in by_class else None,
+            "confirmed": r.tally_rate(by_class[("confirmed", cls)]) if ("confirmed", cls) in by_class else None,
         }
 
 
@@ -419,7 +421,7 @@ def test_c8_108_by_node_holds_none_when_some_landing_has_a_node_and_another_has_
     doc = r.result(given, earlier=None)
     assert sorted(doc["by_node"]) == groups
     for group in groups:
-        assert doc["by_node"][group] == {"labeled": None if offline else r.tally_rate(by_node[("labeled", group)]), "revert": r.tally_rate(by_node[("revert", group)])}
+        assert doc["by_node"][group] == {"labeled": None if offline else r.tally_rate(by_node[("labeled", group)]), "revert": r.tally_rate(by_node[("revert", group)]), "confirmed": r.tally_rate(by_node[("confirmed", group)])}
 
 
 def test_c8_108_by_node_has_no_none_group_when_every_landing_has_a_node() -> None:

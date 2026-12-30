@@ -18,7 +18,7 @@ from typing import Any
 from poisson_graph import defects as d
 
 from poisson_repairs import __version__
-from poisson_repairs.collect._records import is_id
+from poisson_repairs.collect._records import is_id, near_miss_pulls
 
 from ._records import (
     BASELINE,
@@ -262,6 +262,7 @@ class _Build:
                     if self.read
                     else None
                 ),
+                "oldest": time_text(min(landing.at for landing in self.landings)),
             },
             "labeled": families["labeled"],
             "revert": families["revert"],
@@ -291,6 +292,7 @@ class _Build:
         if name == "labeled":
             value["issue_repairs"] = tally.issue_repairs if tally is not None else 0
             value["near_misses"] = self.inputs.collected.near_misses
+            value["near_miss_pulls"] = list(near_miss_pulls(self.inputs.collected))
         return value
 
     def inferred_range(self, overall: dict[tuple[str, str], d.Tally]) -> Document:
@@ -354,6 +356,7 @@ class _Build:
             group: {
                 "labeled": self.rate(found.get(("labeled", group))) if self.labeled else None,
                 "revert": self.rate(found.get(("revert", group))),
+                "confirmed": self.rate(found.get(("confirmed", group))),
             }
             for group in groups
         }

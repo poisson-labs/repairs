@@ -29,6 +29,7 @@ from poisson_repairs import _local
 from poisson_repairs.report import WORDS
 from poisson_repairs.report._render import (
     CURVE_DAYS,
+    FIRST_RATE,
     HINDSIGHT,
     NEEDS_THE_LINE,
     NO_CURVE_INTERVAL,
@@ -44,6 +45,7 @@ from poisson_repairs.report._render import (
     NOT_READ,
     RULE_LIMITS,
     TOO_YOUNG,
+    first_day,
     rate_line,
     share,
 )
@@ -94,7 +96,10 @@ _EMPTY = "The results file has no line for this repo and branch."
 _EMPTY_FILE = (
     "The results file is empty: fetch the results branch and write the file from it again."
 )
-_SEVERAL = "The results file holds more than one repo or branch; pass --repo and --branch."
+_SEVERAL = (
+    "The results file holds more than one repo or branch; pass --repo and --branch. "
+    "It holds: {pairs}."
+)
 _SERIES = "--repo must be owner/name and --branch a branch name."
 _KIND = {
     "--from": "The file given to --from is not a results file.",
@@ -200,9 +205,9 @@ _TIME = re.compile(
 
 
 class DashboardError(Exception):
-    """A run the dashboard refused. `reason` is one of `DASHBOARD_REASONS`; the text is one fixed
-    sentence that varies only by a line number or an option's name, and holds nothing of a file's
-    contents and no path."""
+    """A run the dashboard refused. `reason` is one of `DASHBOARD_REASONS`; the text is fixed and
+    varies only by a line number or an option's name, and for `several` by the repo and branch
+    names to choose from. It holds nothing else of a file's contents and no path."""
 
     def __init__(self, sentence: str, *, reason: str) -> None:
         if reason not in DASHBOARD_REASONS:
@@ -427,7 +432,13 @@ def _family(value: Any, *, labeled: bool) -> None:
         _whole(count)
     if labeled:
         _whole(_of(held, "issue_repairs"))
-        _whole(_of(held, "near_misses"))
+        near_misses = _whole(_of(held, "near_misses"))
+        if "near_miss_pulls" in held:  # a line of 0.1.1 or earlier has none
+            last = 0
+            for number in _items(held["near_miss_pulls"]):
+                last = _whole(number, least=last + 1)
+            if len(held["near_miss_pulls"]) > near_misses:
+                raise _Bad
 
 
 def _escapes(value: Any) -> None:
@@ -440,13 +451,15 @@ def _escapes(value: Any) -> None:
 
 
 def _pairs(value: Any, *, labeled_read: bool) -> None:
-    """The labeled and the revert rate of one class or one part of the system."""
+    """The labeled, the revert and the confirmed rate of one class or one part of the system."""
     held = _object(value)
     labeled = _of(held, "labeled")
     if labeled is not None and not labeled_read:
         raise _Bad
     _or_null(labeled, _rate)
     _or_null(_of(held, "revert"), _rate)
+    if "confirmed" in held:  # a line of 0.1.1 or earlier has none
+        _or_null(held["confirmed"], _rate)
 
 
 def _link(value: Any) -> None:
@@ -491,6 +504,8 @@ def _check_line(line: Document) -> None:
     _whole(_of(landings, "all"), least=1)
     _whole(_of(landings, "matured"))
     _or_null(_of(landings, "with_pr"), _whole)
+    if "oldest" in landings:  # a line of 0.1.1 or earlier has none
+        _time(landings["oldest"])
 
     _or_null(_of(line, "labeled"), lambda found: _family(found, labeled=True))
     _family(_of(line, "revert"), labeled=False)
@@ -638,17 +653,23 @@ def _refuse(reason: str, sentence: str) -> DashboardError:
 
 
 def _series(repo: object, branch: object) -> None:
-    """`--repo` and `--branch`: given together or not at all, each in its form."""
+    """`--repo` and `--branch`, each in its form: neither, the branch alone, or both."""
     for value in (repo, branch):
         if value is not None and not isinstance(value, str):
             raise TypeError("repo and branch are each a str or None")
     if repo is None and branch is None:
         return
     try:
-        _match(repo, _SLUG)
+        if repo is not None:
+            _match(repo, _SLUG)
         _name(branch)
     except _Bad:
         raise _refuse("series", _SERIES) from None
+
+
+def _pair(line: Document) -> tuple[str, str]:
+    """The series a line is of: its slug without case, and its branch."""
+    return line["repo"].lower(), line["branch"]
 
 
 def _decoded(line: bytes | str) -> str:
@@ -700,12 +721,12 @@ def _read_cut_line(line: bytes | str, number: int) -> DashboardError:
 
 def load_results(text: str | bytes, *, repo: str | None, branch: str | None) -> Results:
     """Read the whole text of a results file and return one series of it: with `repo` and
-    `branch` None, the file's one series; with both given, the lines of that slug (compared
-    without case) and that branch.
+    `branch` None, the file's one series; with `branch` alone, the one series of that branch;
+    with both given, the lines of that slug (compared without case) and that branch.
 
     Every line is checked, whichever series it is for, and the first line that breaks a rule
     refuses the file with its number. A file that is one document of another kind, a line of a
-    newer format, a file with no line of the series and a file of several series with none
+    newer format, a file with no line of the series and a file with several series of what was
     asked for are each a `DashboardError`."""
     if not isinstance(text, (str, bytes)):
         raise TypeError("text is a str or bytes")
@@ -728,15 +749,19 @@ def load_results(text: str | bytes, *, repo: str | None, branch: str | None) -> 
 
     if not lines:
         raise _refuse("empty", _EMPTY_FILE)
-    if repo is None or branch is None:
-        if len({(line["repo"].lower(), line["branch"]) for line in lines}) > 1:
-            raise _refuse("several", _SEVERAL)
-        series = lines
-    else:
-        wanted = (repo.lower(), branch)
-        series = [line for line in lines if (line["repo"].lower(), line["branch"]) == wanted]
+    series = [
+        line
+        for line in lines
+        if (branch is None or line["branch"] == branch)
+        and (repo is None or line["repo"].lower() == repo.lower())
+    ]
     if not series:
         raise _refuse("empty", _EMPTY)
+    if len({_pair(line) for line in series}) > 1:
+        # Every pair the file holds, in text order, each slug as its latest line writes it.
+        held = {_pair(line): f"{line['repo']} {line['branch']}" for line in lines}
+        pairs = ", ".join(held[pair] for pair in sorted(held))
+        raise _refuse("several", _SEVERAL.format(pairs=pairs))
     return Results(repo=series[-1]["repo"], branch=series[-1]["branch"], lines=tuple(series))
 
 
@@ -972,6 +997,7 @@ def _spread(difference: Document) -> str:
 _NOT_GIVEN = "not given"
 _NO_MATURED = "no matured landing"
 _NOT_READ_CELL = "not read"
+_NOT_IN_LINE = "not in this line"
 _NO_RELEASE = "No release tag found."
 
 
@@ -1164,6 +1190,10 @@ class _Page:
         )
         parts.append("</tbody>")
         parts.append("</table>")
+        if landings["matured"] == 0 and "oldest" in landings:
+            day = first_day(_instant(landings["oldest"]), self.window)
+            if day is not None:
+                parts.append(_para(FIRST_RATE.format(day=day, W=self.window)))
         parts.append("</header>")
         return "\n".join(parts)
 
@@ -1222,7 +1252,9 @@ class _Page:
             repair_share += f", {family['issue_repairs']} of them naming an issue"
         parts = [_para(f"Defect rate: {told}"), _para(repair_share)]
         if name == "labeled":
-            parts.append(_para(f"Near misses: {family['near_misses']}"))
+            pulls = ", ".join(f"#{number}" for number in family.get("near_miss_pulls", ()))
+            near = f"Near misses: {family['near_misses']}"
+            parts.append(_para(f"{near} ({pulls})" if pulls else near))
         if not any(family["unresolved"].values()):
             return [*parts, _para("Unresolved lines: 0"), *chart]
         parts.extend(chart)
@@ -1512,20 +1544,25 @@ class _Page:
     # sections 8 and 9
 
     def _by_group(self, heading: str, names: Iterable[str], group: Document) -> list[str]:
-        """The labeled and the revert rate of each class or part, each in its own column."""
+        """The labeled, the revert and the confirmed rate of each class or part, each in its own
+        column."""
         read = self.latest["labeled"] is not None
 
         def labeled(rate: Document | None) -> str:
             return _rate_cell(rate) if read else _NOT_READ_CELL
 
+        def confirmed(pair: Document) -> str:
+            return _rate_cell(pair["confirmed"]) if "confirmed" in pair else _NOT_IN_LINE
+
         return [
             _table(
-                (heading, "Labeled", "Reverts"),
+                (heading, "Labeled", "Reverts", "Confirmed"),
                 (
                     (
                         _esc(name),
                         labeled(group[name]["labeled"]),
                         _rate_cell(group[name]["revert"]),
+                        confirmed(group[name]),
                     )
                     for name in names
                 ),

@@ -57,7 +57,7 @@ def test_c8_155_append_prints_it_too_and_no_document_changes(tmp_path: Path, hub
     a.serve(hub, repo.ids)
     assert "Near misses: 1 (#5)\n" + WRITE + "\n" in a.appended(a.append(repo, hub))
     line = r.json_line(r.cli("report", "--json", cwd=repo.root, env=a.env_for(hub)))
-    assert set(line["labeled"]) == {"issue_repairs", "near_misses", "rate", "repaired", "repaired_in_window", "repairing", "unresolved"}
+    assert set(line["labeled"]) == {"issue_repairs", "near_misses", "near_miss_pulls", "rate", "repaired", "repaired_in_window", "repairing", "unresolved"}
     assert line["labeled"]["near_misses"] == 1 and "Repairs #N" not in str(line)
 
 

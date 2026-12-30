@@ -24,7 +24,7 @@ def test_with_no_pull_request_on_github_report_and_append_withhold_the_labeled_n
         doc = r.json_line(r.cli("report", "--json", cwd=repo.root, env=env))
         plain = r.cli("report", cwd=repo.root, env=env)
         done = r.cli("append", "--to", f"file:{target}", cwd=repo.root, env=env)
-    assert doc["github"] == "read" and doc["landings"] == {"all": 7, "matured": 5, "with_pr": 0}
+    assert doc["github"] == "read" and doc["landings"] == {"all": 7, "matured": 5, "with_pr": 0, "oldest": "2023-11-14T22:13:20Z"}
     assert doc["labeled"] is None and doc["curve"] is None and doc["periods"] is None and doc["comparisons"] is None
     assert doc["escapes"]["labeled"] is None and all(pair["labeled"] is None for pair in doc["by_class"].values())
     assert doc["revert"]["rate"] == r.rate(1, 5)

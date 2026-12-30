@@ -215,10 +215,10 @@ def test_c8_105_by_class_gives_the_labeled_and_the_revert_rate_of_each_class() -
     text = "\n".join(lines)
     for cls in ("product", "tests_ci", "docs"):
         assert cls in text
-        for family in ("labeled", "revert"):
+        for family in ("labeled", "revert", "confirmed"):
             rate = doc["by_class"][cls][family]
             assert r.rate_line(rate["k"], rate["n"]) in text
-    assert len([line for line in lines if "% interval" in line]) == 6
+    assert len([line for line in lines if "% interval" in line]) == 9
 
 
 def test_c8_105_by_node_gives_each_group_and_none_last() -> None:
@@ -227,10 +227,10 @@ def test_c8_105_by_node_gives_each_group_and_none_last() -> None:
     lines = r.blocks(r.plain(given))["By part of the system"]
     text = "\n".join(lines)
     for group in ("agent", "pricing", "(none)"):
-        for family in ("labeled", "revert"):
+        for family in ("labeled", "revert", "confirmed"):
             rate = doc["by_node"][group][family]
             assert r.rate_line(rate["k"], rate["n"]) in text
-    assert len([line for line in lines if "% interval" in line]) == 6
+    assert len([line for line in lines if "% interval" in line]) == 9
     assert max(text.index("agent"), text.index("pricing")) < text.index("(none)")
 
 
@@ -379,12 +379,12 @@ def test_c8_91_offline_the_document_holds_no_labeled_number() -> None:
         assert tuple(sorted(doc)) == r.RESULT_KEYS
         assert doc["github"] == "not_read" and on["github"] == "read"
         assert doc["labeled"] is None
-        assert doc["landings"] == {"all": M["landings"], "matured": M["matured"], "with_pr": None}
+        assert doc["landings"] == {"all": M["landings"], "matured": M["matured"], "with_pr": None, "oldest": r.stamp(r.BASE)}
         assert doc["escapes"]["labeled"] is None
         assert doc["curve"] is None and doc["periods"] is None and doc["comparisons"] is None
         assert set(doc["by_class"]) == {"product", "tests_ci", "docs"} and set(doc["by_node"]) == {"agent", "pricing", "(none)"}
         for rates in [*doc["by_class"].values(), *doc["by_node"].values()]:
-            assert set(rates) == {"labeled", "revert"} and rates["labeled"] is None and rates["revert"] is not None
+            assert set(rates) == {"labeled", "revert", "confirmed"} and rates["labeled"] is None and rates["revert"] is not None and rates["confirmed"] is not None
         # Reverts and confirmed links are whole, and equal to the same branch read with GitHub.
         assert doc["revert"] == on["revert"] and doc["revert"]["rate"] == r.rate(M["revert"], M["matured"])
         assert doc["confirmed"] == on["confirmed"] and doc["confirmed"]["rate"] == r.rate(M["confirmed"], M["matured"])
@@ -432,13 +432,14 @@ def test_c8_91_offline_the_report_follows_the_rule_in_every_block() -> None:
     # Blocks 7 and 8 hold S2 and nothing else.
     assert found["Share repaired by day"] == [r.sentence(2)]
     assert found["Periods"] == [r.sentence(2)]
-    # Blocks 9 and 10 give the revert rate alone.
+    # Blocks 9 and 10 give the revert and the confirmed rate, and no labeled one.
     for heading, key in (("By class", "by_class"), ("By part of the system", "by_node")):
         rates = [line for line in found[heading] if "% interval" in line]
-        assert len(rates) == 3
+        assert len(rates) == 6
         for group, both in doc[key].items():
             assert any(r.rate_line(both["revert"]["k"], both["revert"]["n"]) in line for line in rates), group
-        assert len([line for line in online[heading] if "% interval" in line]) == 6
+            assert any(r.rate_line(both["confirmed"]["k"], both["confirmed"]["n"]) in line for line in rates), group
+        assert len([line for line in online[heading] if "% interval" in line]) == 9
     # No labeled number anywhere: not the near misses, not the ten links, not the curve's sentence.
     assert r.sentence(8) not in text
     assert "another repo" not in text and "#99" not in text
