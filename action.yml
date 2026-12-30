@@ -28,7 +28,7 @@ runs:
       run: |
         python -m venv "$RUNNER_TEMP/repairs-venv"
         "$RUNNER_TEMP/repairs-venv/bin/python" -m pip install --quiet --require-hashes -r "$GITHUB_ACTION_PATH/action/requirements.txt"
-        "$RUNNER_TEMP/repairs-venv/bin/python" -m pip install --quiet --no-deps "poisson-repairs==0.1.1"
+        "$RUNNER_TEMP/repairs-venv/bin/python" -m pip install --quiet --no-deps "poisson-repairs==0.1.2"
         "$RUNNER_TEMP/repairs-venv/bin/python" -m pip check
         echo "$RUNNER_TEMP/repairs-venv/bin" >> "$GITHUB_PATH"
     - name: Append
