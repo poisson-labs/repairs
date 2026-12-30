@@ -33,7 +33,7 @@ What the GitHub Action installs on a runner
 
 action.yml installs the packages pinned in action/requirements.txt into a virtual
 environment on the runner, then poisson-repairs itself. Two of them are the dependencies
-above, pinned at poisson-graph 0.2.5 and poisson-prove 0.7.5, both MIT. Each of the others
+above, pinned at poisson-graph 0.2.6 and poisson-prove 0.7.6, both MIT. Each of the others
 is a dependency of Prove or of one of Prove's dependencies; none is copied into this
 repository or the package. Each licence below was read from the
 licence file in that version's wheel on PyPI, read 2026-12-29, and each address is the
