@@ -209,7 +209,7 @@ def test_c8_126_a_missing_key_is_refused(where: str, path: str) -> None:
 
 def test_c8_126_the_missing_key_cases_name_every_key_a_line_holds() -> None:
     # The control: the list above reaches every key of the line at the top, and every key of each kind of object inside.
-    assert sorted((*TOP, "schema")) == sorted(db.rich(1))
+    assert sorted((*TOP, "schema", "any_repair")) == sorted(db.rich(1))
     made = db.rich(1)
     for path in NESTED:
         db.get(made, path)

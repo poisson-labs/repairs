@@ -21,7 +21,7 @@ hub = a.hub  # the stand-in GitHub, as a fixture
 
 KEYS = (
     "schema", "repo", "branch", "head", "as_of", "window_days", "min_lines", "versions", "github", "landings", "labeled", "revert",
-    "confirmed", "inferred", "escapes", "curve", "periods", "comparisons", "by_class", "by_node", "new_links",
+    "confirmed", "inferred", "escapes", "curve", "periods", "comparisons", "by_class", "by_node", "new_links", "any_repair",
 )
 RATE = ("k", "n", "share", "lo", "hi", "level", "method")
 FAMILY = ("repairing", "repaired", "repaired_in_window", "rate", "unresolved")
@@ -210,8 +210,8 @@ def check_shape(doc: dict[str, Any]) -> None:
 # --- C8.47 ----------------------------------------------------------------------------------------------
 
 
-def test_c8_47_the_stated_keys_are_twenty_one() -> None:
-    assert len(KEYS) == len(set(KEYS)) == 21 and tuple(sorted(KEYS)) == r.RESULT_KEYS
+def test_c8_47_the_stated_keys_are_twenty_two() -> None:
+    assert len(KEYS) == len(set(KEYS)) == 22 and tuple(sorted(KEYS)) == r.RESULT_KEYS
 
 
 @pytest.mark.parametrize("case", sorted(RUNS))

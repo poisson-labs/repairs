@@ -68,6 +68,9 @@ def test_the_schema_and_the_dashboard_hold_the_same_bounds(path: str, value: int
     made = db.put(db.line(0), path, value)
     if path == "landings.all":
         made = db.put(made, "landings.matured", 0)
+        made["any_repair"]["known"] = 0
+        for name in db.FAMILIES:
+            made[name]["repaired_in_window"] = 0
     assert (a.valid(made) == []) is taken
     if taken:
         assert list(db.load([made]).lines) == [made]

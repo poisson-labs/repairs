@@ -69,7 +69,7 @@ WROTE_PRIVATE = "Wrote the private dashboard from {n} results lines. It holds mo
 
 #: The dashboard's own sentences.
 D = {
-    1: "Labeled, revert, confirmed and inferred repairs are counted apart; no number on this page adds two of them.",
+    1: "Labeled, revert, confirmed and inferred repairs are counted apart; no number on this page adds two of them. The first section counts a change once, whether a Repairs line, a revert or a confirmed pair shows its repair.",
     2: "Each point is one results line, counted as of its own head. A line for a head that a rewritten history dropped stays in the file and on the charts.",
     3: "The window changed where marked; rates on either side are not comparable.",
     4: "Under a subscription this is what the tokens would have cost at list prices, not what was paid.",
@@ -91,14 +91,14 @@ KINDS = ("spec", "tests", "build", "release", "fix", "review", "docs", "run", "u
 
 #: Every section, in the page's order: its id and its heading.
 SECTIONS = (
-    ("labeled", "Labeled repairs"), ("revert", "Reverts"), ("confirmed", "Confirmed links"),
+    ("any-repair", "Changes that needed a repair"), ("labeled", "Labeled repairs"), ("revert", "Reverts"), ("confirmed", "Confirmed links"),
     ("inferred", "Inferred from code alone"), ("escapes", "Escapes"), ("curve", "Share repaired by day"),
     ("periods", "Periods"), ("by-class", "By class"), ("by-node", "By part of the system"),
     ("by-model", "Rate by model"), ("cost", "Cost per shipped release"), ("lines", "Every results line"),
     ("links", "Links"), ("limits", "Limits"),
 )
 HEADING = dict(SECTIONS)
-ALWAYS = ("labeled", "revert", "confirmed", "escapes", "curve", "by-class", "lines", "links", "limits")
+ALWAYS = ("any-repair", "labeled", "revert", "confirmed", "escapes", "curve", "by-class", "lines", "links", "limits")
 FAMILIES = ("labeled", "revert", "confirmed")
 
 POLICY = "default-src 'none'; style-src 'unsafe-inline'"
@@ -262,8 +262,9 @@ def line(place: int = 0, **changes: Any) -> dict[str, Any]:
         "by_node": None,
         "new_links": [],
     }
-    assert set(changes) <= set(made), sorted(set(changes) - set(made))
+    assert set(changes) <= {*made, "any_repair"}, sorted(set(changes) - set(made))
     made.update(copy.deepcopy(changes))
+    made.setdefault("any_repair", {"known": min(made["landings"]["matured"], sum((made[name] or {"repaired_in_window": 0})["repaired_in_window"] for name in FAMILIES))})
     return made
 
 
@@ -277,6 +278,7 @@ def not_read(made: dict[str, Any]) -> dict[str, Any]:
     for group in (made["by_class"], made["by_node"] or {}):
         for pair in group.values():
             pair["labeled"] = None
+    made["any_repair"] = {"known": min(made["landings"]["matured"], made["revert"]["repaired_in_window"] + made["confirmed"]["repaired_in_window"])}
     return made
 
 

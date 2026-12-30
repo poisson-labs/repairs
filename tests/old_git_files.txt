@@ -1,3 +1,4 @@
+tests/test_any_repair_older_lines.py
 tests/test_c8_append_branch.py
 tests/test_c8_append_command.py
 tests/test_c8_append_lines.py

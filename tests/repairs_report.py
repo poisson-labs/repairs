@@ -23,6 +23,7 @@ BASE = dt.datetime(2024, 3, 1, tzinfo=dt.timezone.utc)
 
 HEADINGS = (
     "Repairs report",
+    "Changes that needed a repair",
     "Labeled repairs",
     "Reverts",
     "Confirmed links",
@@ -37,7 +38,7 @@ HEADINGS = (
 )
 
 #: The headings every report has; the other four are there only when their block is.
-ALWAYS = ("Repairs report", "Labeled repairs", "Reverts", "Confirmed links", "Escapes", "Share repaired by day", "By class", "Limits")
+ALWAYS = ("Repairs report", "Changes that needed a repair", "Labeled repairs", "Reverts", "Confirmed links", "Escapes", "Share repaired by day", "By class", "Limits")
 
 S = {
     1: "No change is {W} days old yet, so there is no rate.",
@@ -56,7 +57,7 @@ S = {
 }
 
 RESULT_KEYS = (
-    "as_of", "branch", "by_class", "by_node", "comparisons", "confirmed", "curve", "escapes", "github", "head",
+    "any_repair", "as_of", "branch", "by_class", "by_node", "comparisons", "confirmed", "curve", "escapes", "github", "head",
     "inferred", "labeled", "landings", "min_lines", "new_links", "periods", "repo", "revert", "schema", "versions",
     "window_days",
 )

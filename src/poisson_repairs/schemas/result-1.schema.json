@@ -221,6 +221,18 @@
       "items": {
         "$ref": "#/$defs/link"
       }
+    },
+    "any_repair": {
+      "type": "object",
+      "properties": {
+        "known": {
+          "$ref": "#/$defs/count"
+        }
+      },
+      "required": [
+        "known"
+      ],
+      "additionalProperties": false
     }
   },
   "required": [
@@ -244,7 +256,8 @@
     "comparisons",
     "by_class",
     "by_node",
-    "new_links"
+    "new_links",
+    "any_repair"
   ],
   "additionalProperties": false,
   "$defs": {
