@@ -10,7 +10,7 @@ from poisson_graph.defects import CLASSES
 
 from poisson_repairs.collect._records import near_miss_pulls
 
-from ._records import TOO_SMALL, Report
+from ._records import TOO_SMALL, Report, waiting
 
 # --- the fixed sentences ------------------------------------------------------------------------
 #
@@ -60,6 +60,11 @@ WRITE_THE_LINE = (
 RECORD_ONE = (
     "poisson-repairs candidates lists pairs worth a look; poisson-repairs confirm <from> <to> "
     "records a repair this report did not find."
+)
+
+WAITING = (
+    "Waiting: {pairs} in .poisson/repairs/confirmed.jsonl {are} not committed on the measured "
+    "branch yet. A pair counts once it is."
 )
 
 #: The days the curve is printed at, with the window.
@@ -206,8 +211,13 @@ class _Page:
             lines.append(f"Near misses: {value['near_misses']}" + (f" ({pulls})" if pulls else ""))
             if value["near_misses"]:
                 lines.append(WRITE_THE_LINE)
-        if name == "confirmed" and not links:
-            lines.append(RECORD_ONE)
+        if name == "confirmed":
+            count = waiting(self.report.inputs)
+            if count:
+                pairs, are = ("1 pair", "is") if count == 1 else (f"{count} pairs", "are")
+                lines.append(WAITING.format(pairs=pairs, are=are))
+            if not links:
+                lines.append(RECORD_ONE)
         for link in links:
             lines.append(
                 f"{self.landing(link.repairing)} repaired {self.landing(link.repaired)} "

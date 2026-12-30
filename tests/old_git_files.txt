@@ -46,4 +46,5 @@ tests/test_c8_roots_bytes.py
 tests/test_c8_see_the_numbers.py
 tests/test_c8_settings_tables.py
 tests/test_c8_two_branches.py
+tests/test_c8_waiting_pairs.py
 tests/test_c8_workflow.py

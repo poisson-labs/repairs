@@ -14,6 +14,7 @@ import repairs_world as w
 SUGGESTIONS = ".poisson/repairs/suggestions.jsonl"
 CONFIRMED = ".poisson/repairs/confirmed.jsonl"
 SETTINGS = ".poisson/repairs.toml"
+WAITING = "Waiting: 1 pair in .poisson/repairs/confirmed.jsonl is not committed on the measured branch yet. A pair counts once it is."
 
 
 def pair(a: str, b: str) -> str:
@@ -67,7 +68,8 @@ def test_c8_43_after_confirm_and_before_a_commit_nothing_is_counted_yet(tmp_path
     assert repo.first_parent() == ids, "confirm commits nothing"
     doc_confirmed, plain_confirmed = both(repo)
     assert doc_confirmed == doc, "a confirmation counts once it is committed, not before"
-    assert plain_confirmed == plain_suggested, "the pair is still listed"
+    assert plain_confirmed.replace(WAITING + "\n", "") == plain_suggested, "the pair is still listed"
+    assert plain_confirmed.count(WAITING) == 1, "and one line says that it waits"
 
 
 def test_c8_43_once_committed_the_pair_is_a_confirmed_link_and_is_no_longer_listed(tmp_path: Path) -> None:
@@ -147,6 +149,10 @@ def test_c8_102_the_committed_branch_is_what_the_test_says(tmp_path: Path) -> No
 def test_c8_102_each_file_edited_in_the_working_tree_changes_no_byte(tmp_path: Path) -> None:
     repo, ids = committed(tmp_path / "shop")
     doc, plain = both(repo)
+    # But for one line of the plain report, which says that a pair of the working tree waits.
+    after = "Links: 1\nUnresolved lines: 0\n"
+    assert plain.count(after) == 1
+    waits = plain.replace(after, after + WAITING + "\n")
     edits = {
         SETTINGS: '[report]\nwindow_days = 1\nmin_lines = 9\n\n[[process_change]]\nname = "another"\nat = 2023-11-15T00:00:00Z\n',
         "poisson.toml": fixture.SETUP.replace('paths = ["agent"]', 'paths = ["docs"]').replace('paths = ["services/pricing"]', 'paths = ["agent"]'),
@@ -154,16 +160,17 @@ def test_c8_102_each_file_edited_in_the_working_tree_changes_no_byte(tmp_path: P
     }
     for name, text in edits.items():
         kept = repo.path(name).read_bytes()
+        want = (doc, waits if name == CONFIRMED else plain)
         repo.write(name, text)
-        assert both(repo) == (doc, plain), name
+        assert both(repo) == want, name
         # Staged and not committed is still not committed.
         repo.git("add", "--", name)
-        assert both(repo) == (doc, plain), name
+        assert both(repo) == want, name
         repo.git("reset", "-q", "--", name)
         repo.write(name, kept)
     for name in edits:
         repo.write(name, edits[name])
-    assert both(repo) == (doc, plain)
+    assert both(repo) == (doc, waits)
 
 
 def test_c8_102_each_file_broken_in_the_working_tree_changes_no_byte(tmp_path: Path) -> None:

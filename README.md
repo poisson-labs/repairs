@@ -369,7 +369,7 @@ The blocks, in order. One marked "when" is left out otherwise.
 | `Repairs report` | the repo, the branch, the head, the time counted to, the window, and the counts of landings; while none has matured, the day the first rate can come |
 | `Labeled repairs` | the defect rate, the repair share, the links, the `Repairs` lines that link to nothing and why, the near misses and the pull requests that hold them |
 | `Reverts` | the same for reverts |
-| `Confirmed links` | the same for confirmed pairs |
+| `Confirmed links` | the same for confirmed pairs, and how many pairs wait for their commit |
 | `Inferred from code alone` | when `--inferred` is given: the low and high rates and the range |
 | `Escapes` | one line per kind of evidence, with the releases that held an unrepaired landing or shipped its repair |
 | `Share repaired by day` | the labeled curve at days 7 and 14 and at the window, each only once a landing has been on the branch that long; on a branch younger than 7 days, the one day the curve reaches; a sentence in its place until a landing has gone a whole day without a repair |
@@ -401,6 +401,9 @@ These sentences are fixed text, with the window's own number:
   numbers in brackets beside the count are the pull requests to open.
 - `poisson-repairs candidates lists pairs worth a look; poisson-repairs confirm <from> <to>
   records a repair this report did not find.` under `Confirmed links`, when there are none.
+- `Waiting: 2 pairs in .poisson/repairs/confirmed.jsonl are not committed on the measured branch
+  yet. A pair counts once it is.` under `Confirmed links`, when the working tree's file holds pairs
+  that the head's does not.
 - `No interval is given for this curve.`, or in place of the curve, `No change has gone
   a whole day without a repair yet, so there is no share.`, while every landing is less than a day
   old or was repaired within its first day.
@@ -537,6 +540,7 @@ records that the landing `<from>` repaired the earlier landing `<to>`, each give
 commit id. It appends `{"from": "<from>", "to": "<to>"}` to `.poisson/repairs/confirmed.jsonl` in
 the working tree, written whole, and prints `Recorded. It is counted once
 .poisson/repairs/confirmed.jsonl is committed on the measured branch.`, or `Already recorded.`
+Until then the plain report counts it under `Waiting`.
 It reads git only and commits nothing. A pair is refused when either is not a full id, when they
 are the same, when either is not a landing of the branch, or when `<to>` is not the earlier one.
 
