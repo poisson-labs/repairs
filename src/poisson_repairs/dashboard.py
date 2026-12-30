@@ -28,6 +28,7 @@ from poisson_graph.defects import BASES, CLASSES, UNRESOLVED_REASONS
 from poisson_repairs import _local
 from poisson_repairs.report import WORDS
 from poisson_repairs.report._render import (
+    ANY_REPAIR,
     CURVE_DAYS,
     FIRST_RATE,
     HINDSIGHT,
@@ -45,6 +46,7 @@ from poisson_repairs.report._render import (
     NOT_READ,
     RULE_LIMITS,
     TOO_YOUNG,
+    any_repair_line,
     first_day,
     rate_line,
     share,
@@ -131,7 +133,8 @@ def _results_lines(count: int) -> str:
 
 _COUNTED_APART = (
     "Labeled, revert, confirmed and inferred repairs are counted apart; no number on this page "
-    "adds two of them."
+    "adds two of them. The first section counts a change once, whether a Repairs line, a revert "
+    "or a confirmed pair shows its repair."
 )
 _EACH_POINT = (
     "Each point is one results line, counted as of its own head. A line for a head that a "
@@ -510,6 +513,12 @@ def _check_line(line: Document) -> None:
     _or_null(_of(line, "labeled"), lambda found: _family(found, labeled=True))
     _family(_of(line, "revert"), labeled=False)
     _family(_of(line, "confirmed"), labeled=False)
+    if "any_repair" in line:  # a line of 0.1.2 or earlier has none
+        known = _whole(_of(_object(line["any_repair"]), "known"), most=landings["matured"])
+        # Each change once: no fewer than the kind with the most, no more than all of them.
+        kinds = [line[name]["repaired_in_window"] for name in _FAMILIES if line[name] is not None]
+        if not max(kinds) <= known <= sum(kinds):
+            raise _Bad
 
     escapes = _object(_of(line, "escapes"))
     _or_null(_of(escapes, "labeled"), _escapes)
@@ -1200,6 +1209,7 @@ class _Page:
     def _sections(self) -> list[str]:
         latest = self.latest
         made = [
+            self._section("any-repair", ANY_REPAIR, [_para(any_repair_line(latest))]),
             *(self._section(name, _HEADINGS[name], self._family(name)) for name in _FAMILIES),
         ]
         if self.any_inferred:
