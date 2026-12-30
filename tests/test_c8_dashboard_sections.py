@@ -23,7 +23,7 @@ def expected(*, inferred: bool = False, periods: bool = False, by_node: bool = F
 
 
 def test_c8_129_the_sections_table_is_the_fourteen_in_order() -> None:
-    assert [name for name, _ in db.SECTIONS] == ["labeled", "revert", "confirmed", "inferred", "escapes", "curve", "periods", "by-class", "by-node", "by-model", "cost", "lines", "links", "limits"]
+    assert [name for name, _ in db.SECTIONS] == ["any-repair", "labeled", "revert", "confirmed", "inferred", "escapes", "curve", "periods", "by-class", "by-node", "by-model", "cost", "lines", "links", "limits"]
 
 
 def test_c8_129_a_page_with_everything_has_the_fourteen_sections_in_order() -> None:
@@ -138,7 +138,7 @@ def test_c8_129_limits_holds_its_five_sentences_in_order_on_every_page(window: i
 
 
 def test_c8_129_the_dashboard_s_own_sentences_are_as_written() -> None:
-    assert db.D[1] == "Labeled, revert, confirmed and inferred repairs are counted apart; no number on this page adds two of them."
+    assert db.D[1] == "Labeled, revert, confirmed and inferred repairs are counted apart; no number on this page adds two of them. The first section counts a change once, whether a Repairs line, a revert or a confirmed pair shows its repair."
     assert db.D[2].startswith("Each point is one results line, counted as of its own head.")
     assert db.sentence(11).startswith("Changes are not independent trials")
     assert db.sentence(13) == "A labeled rate depends on people writing the Repairs line."

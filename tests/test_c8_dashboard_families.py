@@ -42,6 +42,7 @@ def fixture(place: int = 0) -> dict[str, Any]:
         family["rate"] = db.rate(VALUES["k"][name], VALUES["n"][name])
         family["repairing"], family["repaired"], family["repaired_in_window"] = (VALUES[key][name] for key in ("repairing", "repaired", "repaired_in_window"))
         family["unresolved"] = {reason: 0 for reason in db.UNRESOLVED} | {"unknown": VALUES["unresolved"][name]}
+    made["any_repair"] = {"known": 6007}  # between the largest of the three and their sum, and no sum of two
     made["labeled"] |= {"issue_repairs": ISSUE_REPAIRS, "near_misses": NEAR_MISSES}
     made["inferred"] = db.inferred_on(LOW, (VALUES["k"]["inferred"], VALUES["n"]["inferred"]))
     made["escapes"] = {

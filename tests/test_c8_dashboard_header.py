@@ -140,6 +140,8 @@ def test_c8_145_no_header_row_adds_the_repaired_landings_of_two_families() -> No
         made[name]["repaired"] = value
         made[name]["repairing"] = value + 10000
         made[name]["repaired_in_window"] = value + 20000
+    made["landings"] |= {"all": 90001, "matured": 80809}
+    made["any_repair"] = {"known": 30011}
     page = db.page([made])
     assert len(page.facts()) == 10
     header = page.header.text

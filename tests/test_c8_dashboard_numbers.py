@@ -203,6 +203,9 @@ def test_c8_130_a_null_rate_is_the_sentence_with_the_line_s_own_window_and_never
     made["periods"][0]["rate"] = made["periods"][1]["rate"] = None
     made["curve"] = db.curve([0.0])
     made["landings"]["matured"] = 0
+    made["any_repair"] = {"known": 0}
+    for name in db.FAMILIES:
+        made[name]["repaired_in_window"] = 0
     earlier = db.rich(0, window_days=99)
     for name in db.FAMILIES:
         earlier[name]["rate"] = None

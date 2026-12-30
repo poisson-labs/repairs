@@ -21,8 +21,9 @@ def told(day: str, window: int = 30) -> str:
 def young(place: int = 0, *, oldest: Any = "2026-10-20T08:00:00Z", window: int = 30) -> dict[str, Any]:
     """A line on which no landing has matured: every rate null."""
     made = db.line(place, window_days=window, landings={"all": 4, "matured": 0, "with_pr": 3, "oldest": oldest})
+    made["any_repair"] = {"known": 0}
     for name in db.FAMILIES:
-        made[name]["rate"] = None
+        made[name]["rate"], made[name]["repaired_in_window"] = None, 0
     for pair in made["by_class"].values():
         pair.update(dict.fromkeys(pair))
     made["periods"][0]["rate"] = None
