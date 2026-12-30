@@ -473,7 +473,7 @@ one newline. Every key is always there; a value that does not apply is null.
 | `window_days`, `min_lines` | the settings it was computed under |
 | `versions` | the installed `poisson-repairs`, `poisson-graph` and `poisson-prove` |
 | `github` | `"read"` or `"not_read"` |
-| `landings` | `all`, `matured`, `with_pr` |
+| `landings` | `all`, `matured`, `with_pr`, and `oldest`, the time of the oldest landing |
 | `labeled`, `revert`, `confirmed` | each `repairing`, `repaired`, `repaired_in_window`, `rate` and `unresolved` by reason; `labeled` also has `issue_repairs` and `near_misses` |
 | `inferred` | `{"on": false}`, or `on`, `low`, `high` and `interval` |
 | `escapes` | per kind of evidence: `links`, and `tag`, `held` and `shipped` for every release |
@@ -1029,7 +1029,8 @@ from git alone. Its one line has no labeled repairs, and the page says so:
 ### What the page shows
 
 The header gives the repo, the branch, and the latest line's head, time, window, counts of
-changes and versions. Then, each under its own heading:
+changes and versions, and, while no change is as old as the window, the day the first rate can
+come. Then, each under its own heading:
 
 | section | holds |
 |---|---|

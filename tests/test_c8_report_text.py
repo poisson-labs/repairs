@@ -379,7 +379,7 @@ def test_c8_91_offline_the_document_holds_no_labeled_number() -> None:
         assert tuple(sorted(doc)) == r.RESULT_KEYS
         assert doc["github"] == "not_read" and on["github"] == "read"
         assert doc["labeled"] is None
-        assert doc["landings"] == {"all": M["landings"], "matured": M["matured"], "with_pr": None}
+        assert doc["landings"] == {"all": M["landings"], "matured": M["matured"], "with_pr": None, "oldest": r.stamp(r.BASE)}
         assert doc["escapes"]["labeled"] is None
         assert doc["curve"] is None and doc["periods"] is None and doc["comparisons"] is None
         assert set(doc["by_class"]) == {"product", "tests_ci", "docs"} and set(doc["by_node"]) == {"agent", "pricing", "(none)"}

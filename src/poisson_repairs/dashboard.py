@@ -29,6 +29,7 @@ from poisson_repairs import _local
 from poisson_repairs.report import WORDS
 from poisson_repairs.report._render import (
     CURVE_DAYS,
+    FIRST_RATE,
     HINDSIGHT,
     NEEDS_THE_LINE,
     NO_CURVE_INTERVAL,
@@ -44,6 +45,7 @@ from poisson_repairs.report._render import (
     NOT_READ,
     RULE_LIMITS,
     TOO_YOUNG,
+    first_day,
     rate_line,
     share,
 )
@@ -491,6 +493,8 @@ def _check_line(line: Document) -> None:
     _whole(_of(landings, "all"), least=1)
     _whole(_of(landings, "matured"))
     _or_null(_of(landings, "with_pr"), _whole)
+    if "oldest" in landings:  # a line of 0.1.1 or earlier has none
+        _time(landings["oldest"])
 
     _or_null(_of(line, "labeled"), lambda found: _family(found, labeled=True))
     _family(_of(line, "revert"), labeled=False)
@@ -1164,6 +1168,10 @@ class _Page:
         )
         parts.append("</tbody>")
         parts.append("</table>")
+        if landings["matured"] == 0 and "oldest" in landings:
+            day = first_day(_instant(landings["oldest"]), self.window)
+            if day is not None:
+                parts.append(_para(FIRST_RATE.format(day=day, W=self.window)))
         parts.append("</header>")
         return "\n".join(parts)
 

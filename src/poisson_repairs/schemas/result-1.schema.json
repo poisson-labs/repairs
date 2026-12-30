@@ -71,12 +71,16 @@
             "null"
           ],
           "minimum": 0
+        },
+        "oldest": {
+          "$ref": "#/$defs/time"
         }
       },
       "required": [
         "all",
         "matured",
-        "with_pr"
+        "with_pr",
+        "oldest"
       ],
       "additionalProperties": false
     },

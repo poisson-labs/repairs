@@ -26,7 +26,7 @@ def pushed(*, with_pr: bool = False, changes: bool = True) -> Any:
 
 def test_with_github_read_and_no_pull_request_every_labeled_value_of_the_document_is_null() -> None:
     doc = r.result(pushed())
-    assert doc["github"] == "read" and doc["landings"] == {"all": 6, "matured": 5, "with_pr": 0}
+    assert doc["github"] == "read" and doc["landings"] == {"all": 6, "matured": 5, "with_pr": 0, "oldest": r.stamp(r.BASE)}
     assert [doc[key] for key in LABELED_KEYS] == [None] * 4 and doc["escapes"]["labeled"] is None
     assert all(pair["labeled"] is None for pair in doc["by_class"].values())
     # Reverts are read from git alone and are complete.

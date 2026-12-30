@@ -136,7 +136,7 @@ def check_shape(doc: dict[str, Any]) -> None:
     assert SECOND.fullmatch(doc["as_of"])
     assert is_whole(doc["window_days"]) and is_whole(doc["min_lines"])
     assert sorted(doc["versions"]) == ["poisson-graph", "poisson-prove", "poisson-repairs"] and all(isinstance(one, str) for one in doc["versions"].values())
-    assert sorted(doc["landings"]) == ["all", "matured", "with_pr"] and is_whole(doc["landings"]["all"]) and is_whole(doc["landings"]["matured"])
+    assert sorted(doc["landings"]) == ["all", "matured", "oldest", "with_pr"] and SECOND.fullmatch(doc["landings"]["oldest"]) and is_whole(doc["landings"]["all"]) and is_whole(doc["landings"]["matured"])
     assert is_whole(doc["landings"]["with_pr"]) if read else doc["landings"]["with_pr"] is None
     if read:
         check_family(doc["labeled"], labeled=True)
@@ -337,7 +337,7 @@ def test_c8_108_landings_are_the_engines_counts_and_the_landings_that_carry_a_pu
     landings = given.collected.document.landings
     tally = overall[("revert", "all")]
     read = given.collected.github == "read"
-    assert doc["landings"] == {"all": tally.landings, "matured": tally.matured, "with_pr": sum(one.pr is not None for one in landings) if read else None}
+    assert doc["landings"] == {"all": tally.landings, "matured": tally.matured, "with_pr": sum(one.pr is not None for one in landings) if read else None, "oldest": r.stamp(min(one.at for one in landings))}
     assert doc["landings"]["all"] == len(landings)
     assert doc["github"] == given.collected.github
     assert (doc["repo"], doc["branch"], doc["head"]) == (given.collected.document.repo, given.collected.document.branch, landings[-1].id)

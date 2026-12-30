@@ -80,7 +80,7 @@ def test_c8_41_each_familys_key_holds_that_familys_counts_alone() -> None:
     assert "issue_repairs" not in doc["confirmed"] and "near_misses" not in doc["confirmed"]
     assert doc["inferred"]["low"] == r.rate(M["revert"], M["matured"])
     assert doc["inferred"]["high"] == r.rate(M["code"], M["matured"])
-    assert doc["landings"] == {"all": M["landings"], "matured": M["matured"], "with_pr": M["with_pr"]}
+    assert doc["landings"] == {"all": M["landings"], "matured": M["matured"], "with_pr": M["with_pr"], "oldest": r.stamp(r.BASE)}
 
 
 def test_c8_41_no_count_in_the_document_is_a_sum_across_families() -> None:

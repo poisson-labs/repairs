@@ -249,7 +249,7 @@ def line(place: int = 0, **changes: Any) -> dict[str, Any]:
         "window_days": 30, "min_lines": 3,
         "versions": {"poisson-repairs": "0.1.0", "poisson-graph": "0.2.0", "poisson-prove": "0.7.0"},
         "github": "read",
-        "landings": {"all": 120, "matured": 40, "with_pr": 90},
+        "landings": {"all": 120, "matured": 40, "with_pr": 90, "oldest": stamp(BASE - 90 * DAY)},
         "labeled": family(5, 40, repairing=11, repaired=9, labeled=True),
         "revert": family(2, 40, repairing=4, repaired=3),
         "confirmed": family(1, 40, repairing=2, repaired=1),

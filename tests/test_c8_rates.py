@@ -119,7 +119,7 @@ def test_c8_36_wilson_is_always_given_the_level_by_name(monkeypatch: pytest.Monk
 def test_c8_40_with_no_matured_landing_every_rate_is_null(window: int) -> None:
     given = r.young_case(window=window, changes=[r.change("review at merge", r.BASE + r.DAY)])
     doc = r.result(given, inferred=True)
-    assert doc["landings"] == {"all": 4, "matured": 0, "with_pr": 4}
+    assert doc["landings"] == {"all": 4, "matured": 0, "with_pr": 4, "oldest": r.stamp(r.BASE)}
     assert doc["labeled"]["rate"] is None and doc["revert"]["rate"] is None and doc["confirmed"]["rate"] is None
     assert (doc["inferred"]["low"], doc["inferred"]["high"], doc["inferred"]["interval"]) == (None, None, None)
     assert [period["rate"] for period in doc["periods"]] == [None, None]

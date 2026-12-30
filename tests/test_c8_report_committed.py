@@ -137,7 +137,7 @@ def committed(root: Path) -> tuple[w.Repo, list[str]]:
 def test_c8_102_the_committed_branch_is_what_the_test_says(tmp_path: Path) -> None:
     repo, ids = committed(tmp_path / "shop")
     doc = json.loads(both(repo)[0])
-    assert doc["window_days"] == 20 and doc["landings"] == {"all": 5, "matured": 4, "with_pr": None}
+    assert doc["window_days"] == 20 and doc["landings"] == {"all": 5, "matured": 4, "with_pr": None, "oldest": "2023-11-14T22:13:20Z"}
     assert doc["comparisons"] is None and doc["periods"] is None
     assert set(doc["by_node"]) == {"shop", "pricing", "(none)"}
     assert [(link["from"], link["to"], link["basis"]) for link in doc["new_links"]] == [(ids[2], ids[0], "confirmed")]

@@ -92,6 +92,15 @@ def rate_line(rate: Document) -> str:
     )
 
 
+def first_day(oldest: dt.datetime, window: int) -> str | None:
+    """The day, in UTC, on which a landing of this time is as old as the window; None when it is
+    past the last year there is."""
+    try:
+        return (oldest + dt.timedelta(days=window)).astimezone(dt.UTC).date().isoformat()
+    except OverflowError:
+        return None
+
+
 def render(report: Report) -> str:
     """The plain report as one text ending in a newline."""
     if not isinstance(report, Report):
@@ -167,11 +176,7 @@ class _Page:
         if self.doc["landings"]["matured"]:
             return None
         landings = self.report.inputs.collected.document.landings
-        try:
-            day = min(landing.at for landing in landings) + dt.timedelta(days=self.window)
-        except OverflowError:
-            return None
-        return day.astimezone(dt.UTC).date().isoformat()
+        return first_day(min(landing.at for landing in landings), self.window)
 
     def family(self, heading: str, name: str) -> list[str]:
         value = self.doc[name]

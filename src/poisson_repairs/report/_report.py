@@ -262,6 +262,7 @@ class _Build:
                     if self.read
                     else None
                 ),
+                "oldest": time_text(min(landing.at for landing in self.landings)),
             },
             "labeled": families["labeled"],
             "revert": families["revert"],
