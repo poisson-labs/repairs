@@ -12,6 +12,6 @@ branch's landings. `poisson_repairs.dashboard` draws a results file as one HTML 
 Importing this package loads none of its modules, no other package and no network module.
 """
 
-__version__ = "0.1.2"
+__version__ = "0.1.3"
 
 __all__ = ["__version__"]

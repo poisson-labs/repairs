@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "poisson-repairs"
-version = "0.1.2"
+version = "0.1.3"
 description = "Which changes to a repository later needed a repair, read from its git history and its pull requests."
 readme = "README.md"
 license = "MIT"
