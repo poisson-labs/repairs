@@ -190,7 +190,8 @@ def check_shape(doc: dict[str, Any]) -> None:
     assert sorted(doc["by_class"]) == ["docs", "product", "tests_ci"]
     groups = [*doc["by_class"].values(), *(doc["by_node"] or {}).values()]
     for pair in groups:
-        assert sorted(pair) == ["labeled", "revert"]
+        assert sorted(pair) == ["confirmed", "labeled", "revert"]
+        check_rate(pair["confirmed"])
         check_rate(pair["labeled"])
         check_rate(pair["revert"])
         if not read:
@@ -399,6 +400,7 @@ def test_c8_108_by_class_has_all_three_classes_each_with_the_engines_counts(case
         assert doc["by_class"][cls] == {
             "labeled": r.tally_rate(by_class[("labeled", cls)]) if read and ("labeled", cls) in by_class else None,
             "revert": r.tally_rate(by_class[("revert", cls)]) if ("revert", cls) in by_class else None,
+            "confirmed": r.tally_rate(by_class[("confirmed", cls)]) if ("confirmed", cls) in by_class else None,
         }
 
 
@@ -419,7 +421,7 @@ def test_c8_108_by_node_holds_none_when_some_landing_has_a_node_and_another_has_
     doc = r.result(given, earlier=None)
     assert sorted(doc["by_node"]) == groups
     for group in groups:
-        assert doc["by_node"][group] == {"labeled": None if offline else r.tally_rate(by_node[("labeled", group)]), "revert": r.tally_rate(by_node[("revert", group)])}
+        assert doc["by_node"][group] == {"labeled": None if offline else r.tally_rate(by_node[("labeled", group)]), "revert": r.tally_rate(by_node[("revert", group)]), "confirmed": r.tally_rate(by_node[("confirmed", group)])}
 
 
 def test_c8_108_by_node_has_no_none_group_when_every_landing_has_a_node() -> None:

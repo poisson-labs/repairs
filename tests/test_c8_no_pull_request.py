@@ -52,7 +52,7 @@ def test_the_report_prints_no_labeled_number_and_says_why() -> None:
     assert found["Periods"] == [NO_PULL_REQUEST]
     assert "Landings tied to a pull request: 0" in found["Repairs report"]
     assert not any(line.startswith("Labeled") for line in found["Escapes"])
-    assert [line.split(":")[0] for line in found["By class"]] == ["product, reverts", "tests_ci, reverts", "docs, reverts"]
+    assert [line.split(":")[0] for line in found["By class"]] == [f"{cls}, {name}" for cls in ("product", "tests_ci", "docs") for name in ("reverts", "confirmed")]
     rest = text.replace("Labeled repairs\n", "").replace(NO_PULL_REQUEST, "").replace(r.sentence(3), "").replace(r.sentence(13), "")
     assert "labeled" not in rest.lower()
     assert r.sentence(2) not in text, "GitHub was read"

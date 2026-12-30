@@ -540,11 +540,15 @@
         },
         "revert": {
           "$ref": "#/$defs/rate"
+        },
+        "confirmed": {
+          "$ref": "#/$defs/rate"
         }
       },
       "required": [
         "labeled",
-        "revert"
+        "revert",
+        "confirmed"
       ],
       "additionalProperties": false
     },

@@ -258,7 +258,7 @@ def line(place: int = 0, **changes: Any) -> dict[str, Any]:
         "curve": curve([round(0.004 * day, 3) for day in range(31)]),
         "periods": [period("baseline", None, None, 5, 40)],
         "comparisons": [],
-        "by_class": {cls: {"labeled": rate(5 - i, 40 - i), "revert": rate(2 - i, 40 - i)} for i, cls in enumerate(CLASSES)},
+        "by_class": {cls: {"labeled": rate(5 - i, 40 - i), "revert": rate(2 - i, 40 - i), "confirmed": rate(1, 40 - i)} for i, cls in enumerate(CLASSES)},
         "by_node": None,
         "new_links": [],
     }
@@ -847,7 +847,7 @@ TAGS = ("v0.1.0", "v0.2.0")
 def rich(place: int = 0, **changes: Any) -> dict[str, Any]:
     """A line with inference on, two releases, one declared process change, three parts of the
     system (the `(none)` group among them) and two new links."""
-    pairs = {name: {"labeled": rate(1 + i, 12 + i), "revert": rate(i, 12 + i)} for i, name in enumerate(("(none)", "billing", "cart"))}
+    pairs = {name: {"labeled": rate(1 + i, 12 + i), "revert": rate(i, 12 + i), "confirmed": rate(3, 12 + i)} for i, name in enumerate(("(none)", "billing", "cart"))}
     made = line(
         place,
         inferred=inferred_on(),

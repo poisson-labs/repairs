@@ -451,13 +451,15 @@ def _escapes(value: Any) -> None:
 
 
 def _pairs(value: Any, *, labeled_read: bool) -> None:
-    """The labeled and the revert rate of one class or one part of the system."""
+    """The labeled, the revert and the confirmed rate of one class or one part of the system."""
     held = _object(value)
     labeled = _of(held, "labeled")
     if labeled is not None and not labeled_read:
         raise _Bad
     _or_null(labeled, _rate)
     _or_null(_of(held, "revert"), _rate)
+    if "confirmed" in held:  # a line of 0.1.1 or earlier has none
+        _or_null(held["confirmed"], _rate)
 
 
 def _link(value: Any) -> None:
@@ -995,6 +997,7 @@ def _spread(difference: Document) -> str:
 _NOT_GIVEN = "not given"
 _NO_MATURED = "no matured landing"
 _NOT_READ_CELL = "not read"
+_NOT_IN_LINE = "not in this line"
 _NO_RELEASE = "No release tag found."
 
 
@@ -1541,20 +1544,25 @@ class _Page:
     # sections 8 and 9
 
     def _by_group(self, heading: str, names: Iterable[str], group: Document) -> list[str]:
-        """The labeled and the revert rate of each class or part, each in its own column."""
+        """The labeled, the revert and the confirmed rate of each class or part, each in its own
+        column."""
         read = self.latest["labeled"] is not None
 
         def labeled(rate: Document | None) -> str:
             return _rate_cell(rate) if read else _NOT_READ_CELL
 
+        def confirmed(pair: Document) -> str:
+            return _rate_cell(pair["confirmed"]) if "confirmed" in pair else _NOT_IN_LINE
+
         return [
             _table(
-                (heading, "Labeled", "Reverts"),
+                (heading, "Labeled", "Reverts", "Confirmed"),
                 (
                     (
                         _esc(name),
                         labeled(group[name]["labeled"]),
                         _rate_cell(group[name]["revert"]),
+                        confirmed(group[name]),
                     )
                     for name in names
                 ),

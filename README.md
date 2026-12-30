@@ -105,8 +105,11 @@ titles of its two changes:
 
     By class
     product, reverts: 3.2% (2 of 63), 95% interval 0.9% to 10.9%
+    product, confirmed: 0.0% (0 of 63), 95% interval 0.0% to 5.7%
     tests_ci, reverts: 0.0% (0 of 11), 95% interval 0.0% to 25.9%
+    tests_ci, confirmed: 0.0% (0 of 11), 95% interval 0.0% to 25.9%
     docs, reverts: 0.0% (0 of 16), 95% interval 0.0% to 19.4%
+    docs, confirmed: 0.0% (0 of 16), 95% interval 0.0% to 19.4%
 
     Limits
     Changes are not independent trials (one session can produce several), so each interval is the binomial's and may be too narrow.
@@ -375,7 +378,7 @@ The blocks, in order. One marked "when" is left out otherwise.
 | `Escapes` | one line per kind of evidence, with the releases that held an unrepaired landing or shipped its repair |
 | `Share repaired by day` | the labeled curve at days 7 and 14 and at the window, each only once a landing has been on the branch that long; on a branch younger than 7 days, the one day the curve reaches; a sentence in its place until a landing has gone a whole day without a repair |
 | `Periods` | when a process change is declared: each period's rate, and each comparison |
-| `By class` | the labeled and revert rates of product, tests and CI, and docs |
+| `By class` | the labeled, revert and confirmed rates of product, tests and CI, and docs |
 | `By part of the system` | when a landing belongs to a part named in `poisson.toml`: the same per part |
 | `Suggested, not counted` | when the working tree has suggested pairs that are not confirmed |
 | `Limits` | three sentences, every time |
@@ -489,11 +492,14 @@ one newline. Every key is always there; a value that does not apply is null.
 | `curve` | `family`, `days` and `repaired_share` |
 | `periods` | `name`, `from`, `to` and `rate` for each period |
 | `comparisons` | `before`, `after`, `at`, `p`, `p_holm`, `difference`, `smallest_fall`, `word`, `first_seen` and `hindsight` for each process change |
-| `by_class`, `by_node` | the labeled and revert rates of each class and each part |
+| `by_class`, `by_node` | the `labeled`, `revert` and `confirmed` rates of each class and each part |
 | `new_links` | each link no earlier line of `--results` listed: `from`, `to`, `from_pr`, `to_pr`, `basis`, `class`, `days` and `escape` |
 
 A rate is `k`, `n`, `share`, `lo`, `hi`, `level` and `method`, or null when `n` is 0. The
 document holds no title, body, path or name of a person.
+
+A line written by 0.1.1 or earlier has no `oldest`, no `near_miss_pulls` and no `confirmed` rate in
+`by_class` and `by_node`. Every command here still reads it, and 0.1.1 reads a line that has them.
 
 **One head, one document.** Everything that can change the document is read as committed at the
 head: the settings, `poisson.toml` and the confirmed pairs. An edit in the working tree changes
@@ -1051,7 +1057,7 @@ come. Then, each under its own heading:
 | Escapes | per kind of evidence, the count and each release's two counts |
 | Share repaired by day | the labeled curve at days 7, 14 and the window, each only once a landing has been on the branch that long (on a younger branch, the one day the curve reaches), and its step chart; until a landing has gone a whole day without a repair, one sentence in their place |
 | Periods | when a process change is declared: each period's rate, and each change against the period before it with its word, p-values, interval and the smallest fall it could have caught |
-| By class, By part of the system | the labeled and revert rates of each class and each part |
+| By class, By part of the system | the labeled, revert and confirmed rates of each class and each part |
 | Every results line, Links | every line's numbers and every link, each in a table that stays closed until opened |
 | Limits | what the numbers cannot say |
 
@@ -1069,7 +1075,8 @@ is thinned, sampled or left out, and the page grows by a fixed amount per line: 
   inferred links are counted apart, each in its own section, column or row, and no row totals
   them.
 - No zero in place of a number that is not there. A rate with no matured change is written as a
-  sentence; a labeled number of a line that did not read GitHub is written `not read`.
+  sentence; a labeled number of a line that did not read GitHub is written `not read`; and a
+  confirmed rate that a line of 0.1.1 or earlier does not have is written `not in this line`.
 - No time but those the results file holds: the page does not say when it was written, so the
   same inputs give the same bytes on any machine.
 - No path, user name or host name.

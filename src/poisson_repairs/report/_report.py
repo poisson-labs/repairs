@@ -356,6 +356,7 @@ class _Build:
             group: {
                 "labeled": self.rate(found.get(("labeled", group))) if self.labeled else None,
                 "revert": self.rate(found.get(("revert", group))),
+                "confirmed": self.rate(found.get(("confirmed", group))),
             }
             for group in groups
         }

@@ -338,6 +338,7 @@ class _Page:
             if self.labeled:
                 lines.append(f"{group}, labeled: {self.rate(rates['labeled'])}")
             lines.append(f"{group}, reverts: {self.rate(rates['revert'])}")
+            lines.append(f"{group}, confirmed: {self.rate(rates['confirmed'])}")
         return lines
 
     def by_node(self) -> list[str]:
