@@ -80,6 +80,9 @@ titles of its two changes:
     Landings: 91
     Matured landings: 90
 
+    Changes that needed a repair
+    At least 2 of the 90 changes at least 30 days old needed a repair within 30 days. Each is counted once, whether a revert or a confirmed pair shows it, and the count is only as complete as the team's records. Repairs lines were not read: this run did not read GitHub.
+
     Labeled repairs
     Labeled repairs were not read: this run did not read GitHub.
     No labeled number is given. A rate of zero would be wrong: with no pull request read, no Repairs line was seen.
@@ -280,9 +283,10 @@ kinds of evidence for one, and each is counted on its own:
 
 **Labeled, revert, confirmed and inferred numbers are never added together.** Each has its own
 block in the report, its own keys in the document and its own count of escapes. A pair linked on
-two kinds of evidence is counted in each and summed in neither. The one combined count is the top
-of the inferred range, and it is that range's own definition: a landing repaired by a revert or
-by an inferred link, counted once.
+two kinds of evidence is counted in each and summed in neither. Two counts take in more than one
+kind, and each counts a landing once: the count under `Changes that needed a repair`, of landings
+repaired by a `Repairs` line, a revert or a confirmed pair; and the top of the inferred range, of
+landings repaired by a revert or by an inferred link.
 
 - The **window** is the days a landing is given to be repaired: 30 unless the settings say
   otherwise. A landing is **matured** once it is that old.
@@ -378,6 +382,7 @@ The blocks, in order. One marked "when" is left out otherwise.
 | heading | holds |
 |---|---|
 | `Repairs report` | the repo, the branch, the head, the time counted to, the window, and the counts of landings; while none has matured, the day the first rate can come |
+| `Changes that needed a repair` | how many matured landings were repaired within the window by a `Repairs` line, a revert or a confirmed pair, each counted once |
 | `Labeled repairs` | the defect rate, the repair share, the links, the `Repairs` lines that link to nothing and why, the near misses and the pull requests that hold them |
 | `Reverts` | the same for reverts |
 | `Confirmed links` | the same for confirmed pairs, and how many pairs wait for their commit |
@@ -395,6 +400,14 @@ each change, cleaned as `candidates` cleans them. Into a pipe or a file the repo
 
 These sentences are fixed text, with the window's own number:
 
+- `At least 3 of the 230 changes at least 30 days old needed a repair within 30 days. Each is
+  counted once, whether a Repairs line, a revert or a confirmed pair shows it, and the count is
+  only as complete as the team's records.` It says "at least" and gives no percentage, since a
+  repair nobody recorded is not in it. With none recorded: `No repair within 30 days is on record
+  for the 230 changes at least 30 days old. That is only as complete as the team's records.` Where
+  no `Repairs` line could be read, the sentence names reverts and confirmed pairs alone and ends
+  `Repairs lines were not read:` with the reason. With no matured landing: `No change is 30 days
+  old yet, so there is no count.`
 - `No change is 30 days old yet, so there is no rate.` in place of a rate with no matured
   landing. A rate of 0 of 0 is never printed. The first block then says `First rate: <day> at the
   earliest, with a change merged once the oldest is 30 days old.`: ages are counted to the
@@ -438,7 +451,8 @@ With `--offline`, GitHub is not read, so no pull request and no `Repairs` line w
 report then gives **no labeled number at all**, not a zero: no labeled rate, share, count, link,
 curve, period or comparison, and in the document `labeled`, `landings.with_pr`,
 `escapes.labeled`, `curve`, `periods` and `comparisons` are null. Reverts, confirmed links and
-their escapes are complete, since they come from git alone.
+their escapes are complete, since they come from git alone. `any_repair` then counts reverts and
+confirmed pairs alone: a 0 there says nothing of `Repairs` lines.
 
 `report --offline`, `candidates --offline` and `confirm` open no connection.
 
@@ -453,8 +467,9 @@ not read: no change on this branch is tied to a pull request.`: no labeled rate,
 link, curve, period or comparison is printed, and in the document `labeled`, `escapes.labeled`,
 `curve`, `periods`, `comparisons` and every labeled rate of `by_class` and `by_node` are null,
 while `github` is `"read"` and `landings.with_pr` is `0`. `append` writes that line, and the
-dashboard draws it the same way. Reverts, confirmed links and their escapes are complete. From
-the first landing that is tied to a pull request on, the labeled numbers are given.
+dashboard draws it the same way. Reverts, confirmed links and their escapes are complete, and
+`any_repair` counts reverts and confirmed pairs alone. From the first landing that is tied to a
+pull request on, the labeled numbers are given.
 
 ### Squash and rebase histories
 
@@ -502,13 +517,15 @@ one newline. Every key is always there; a value that does not apply is null.
 | `periods` | `name`, `from`, `to` and `rate` for each period |
 | `comparisons` | `before`, `after`, `at`, `p`, `p_holm`, `difference`, `smallest_fall`, `word`, `first_seen` and `hindsight` for each process change |
 | `by_class`, `by_node` | the `labeled`, `revert` and `confirmed` rates of each class and each part |
+| `any_repair` | `known`, the matured landings repaired within the window by a `Repairs` line, a revert or a confirmed pair, each counted once |
 | `new_links` | each link no earlier line of `--results` listed: `from`, `to`, `from_pr`, `to_pr`, `basis`, `class`, `days` and `escape` |
 
 A rate is `k`, `n`, `share`, `lo`, `hi`, `level` and `method`, or null when `n` is 0. The
 document holds no title, body, path or name of a person.
 
 A line written by 0.1.1 or earlier has no `oldest`, no `near_miss_pulls` and no `confirmed` rate in
-`by_class` and `by_node`. Every command here still reads it, and 0.1.1 reads a line that has them.
+`by_class` and `by_node`, and one written by 0.1.2 or earlier has no `any_repair`. Every command
+here still reads both, and 0.1.1 and 0.1.2 read a line that has them all.
 
 **One head, one document.** Everything that can change the document is read as committed at the
 head: the settings, `poisson.toml` and the confirmed pairs. An edit in the working tree changes
@@ -1065,6 +1082,7 @@ come. Then, each under its own heading:
 
 | section | holds |
 |---|---|
+| Changes that needed a repair | the latest line's count, in the report's own words |
 | Labeled repairs, Reverts, Confirmed links | for each kind of evidence on its own: the latest line's defect rate with its interval, its repair share, a chart of the rate on every results line, and its unresolved lines by reason, or the count alone when there are none. Labeled repairs also has the near misses and the pull requests that hold them |
 | Inferred from code alone | when any line was computed with `--inferred`: the low and high rates, the range, and their chart |
 | Escapes | per kind of evidence, the count and each release's two counts |
@@ -1086,10 +1104,12 @@ is thinned, sampled or left out, and the page grows by a fixed amount per line: 
   mark says a number is good or bad: `lower` and `higher` are written the same way.
 - No number that adds two kinds of evidence. Labeled repairs, reverts, confirmed links and
   inferred links are counted apart, each in its own section, column or row, and no row totals
-  them.
+  them. The first section counts a change once, whether a `Repairs` line, a revert or a confirmed
+  pair shows its repair.
 - No zero in place of a number that is not there. A rate with no matured change is written as a
   sentence; a labeled number of a line that did not read GitHub is written `not read`; and a
-  confirmed rate that a line of 0.1.1 or earlier does not have is written `not in this line`.
+  confirmed rate that a line of 0.1.1 or earlier does not have is written `not in this line`. For a
+  line of 0.1.2 or earlier the first section says that its number is not in the line.
 - No time but those the results file holds: the page does not say when it was written, so the
   same inputs give the same bytes on any machine.
 - No path, user name or host name.
