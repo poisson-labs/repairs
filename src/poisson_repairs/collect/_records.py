@@ -125,6 +125,20 @@ def near_miss_pulls(collected: Collected) -> tuple[int, ...]:
     return found
 
 
+def keep_other_repos(collected: Collected, repo: str, named: Iterable[str]) -> None:
+    """Keep beside the record that no part of the system map is in the repo measured: the name
+    looked for and the names the map's parts have, for the plain report. They are no field of
+    it."""
+    object.__setattr__(collected, "_other_repos", (repo, tuple(sorted(set(named)))))
+
+
+def other_repos(collected: Collected) -> tuple[str, tuple[str, ...]] | None:
+    """The name looked for and the names there are, or None when a part is in the repo measured,
+    when the map has no part, and for a record built by hand."""
+    found: tuple[str, tuple[str, ...]] | None = getattr(collected, "_other_repos", None)
+    return found
+
+
 # --- the sentences ------------------------------------------------------------------------------
 #
 # Each is fixed text. The only parts that vary are a three-digit HTTP status and counts, and

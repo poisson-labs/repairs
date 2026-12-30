@@ -8,8 +8,8 @@ from __future__ import annotations
 
 import datetime as dt
 import tomllib
-from collections.abc import Sequence
-from typing import TYPE_CHECKING
+from collections.abc import Mapping, Sequence
+from typing import TYPE_CHECKING, Any
 
 from ._records import is_name
 
@@ -40,13 +40,21 @@ def node_reader(setup: bytes | None, *, repo: str) -> _Nodes | None:
         granted=(repo,),
         as_of=AS_OF,
     )
-    return _Nodes(built, repo=repo)
+    return _Nodes(built, repo=repo, parts=parsed.get("depends", {}))
 
 
 class _Nodes:
-    def __init__(self, built: SystemMap, *, repo: str) -> None:
+    def __init__(
+        self, built: SystemMap, *, repo: str, parts: Mapping[str, Mapping[str, Any]]
+    ) -> None:
         self._built = built
         self._repo = repo
+        self._parts = parts
+
+    def elsewhere(self) -> tuple[str, ...] | None:
+        """The repos the file's parts name, when it has a part and none is in this repo."""
+        named = {part["repo"] for part in self._parts.values() if "repo" in part}
+        return tuple(sorted(named)) if self._parts and self._repo not in named else None
 
     def names(self, paths: Sequence[str]) -> tuple[str, ...]:
         """The distinct node names of the paths, in text order."""

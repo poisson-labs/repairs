@@ -9,7 +9,7 @@ from typing import Any
 
 from poisson_graph.defects import CLASSES
 
-from poisson_repairs.collect._records import near_miss_pulls
+from poisson_repairs.collect._records import near_miss_pulls, other_repos
 
 from ._candidates import shown
 from ._records import TOO_SMALL, Report, waiting
@@ -68,6 +68,10 @@ WAITING = (
     "Waiting: {pairs} in .poisson/repairs/confirmed.jsonl {are} not committed on the measured "
     "branch yet. A pair counts once it is."
 )
+
+NO_PART_HERE = "poisson.toml has no part in a repo named {repo}. "
+OTHER_REPOS = "The repos its parts name: {named}."
+NO_REPO_NAMED = "None of its parts names a repo."
 
 #: The days the curve is printed at, with the window.
 CURVE_DAYS = (7, 14)
@@ -342,13 +346,19 @@ class _Page:
         return lines
 
     def by_node(self) -> list[str]:
+        heading = "By part of the system"
         groups = self.doc["by_node"]
         if groups is None:
-            return []
+            elsewhere = other_repos(self.report.inputs.collected)
+            if elsewhere is None:
+                return []
+            repo, named = elsewhere
+            rest = OTHER_REPOS.format(named=", ".join(named)) if named else NO_REPO_NAMED
+            return [heading, NO_PART_HERE.format(repo=repo) + rest]
         ordered = {name: rates for name, rates in groups.items() if name != "(none)"}
         if "(none)" in groups:
             ordered["(none)"] = groups["(none)"]
-        return self.groups("By part of the system", ordered)
+        return self.groups(heading, ordered)
 
     def suggested(self) -> list[str]:
         if not self.report.suggested:
