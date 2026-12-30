@@ -6,6 +6,11 @@ All notable changes to Poisson Repairs are written here. The format follows
 
 ## Unreleased
 
+## 0.1.3 — 2026-12-30
+
+Tested with: poisson-graph 0.2.7, poisson-prove 0.7.6, Python 3.11–3.14, git 2.24.0, 2.39.5 and
+2.56.1. The lowest versions allowed are still 0.1.2 and 0.7.1.
+
 `report` and `dashboard` now answer "how many changes needed a repair?" with one number: `At least 3
 of the 230 changes at least 30 days old needed a repair within 30 days.` A change is counted once,
 however many kinds of evidence show its repair.
@@ -14,18 +19,21 @@ however many kinds of evidence show its repair.
 
 - The result document, which `report --json` prints and `append` writes as a results line, has one
   new key, `any_repair`, which holds one number, `known`. No key is gone or renamed, every other
-  number is as it was, and the format is still `poisson-repairs.result/1`. 0.1.1 and 0.1.2 read a
-  file that holds lines of this version, and this version a file that holds lines of theirs.
+  number is as it was, and the format is still `poisson-repairs.result/1`. 0.1.0, 0.1.1 and 0.1.2
+  read a file that holds lines of 0.1.3, and 0.1.3 a file that holds lines of theirs.
 - On a run that read no `Repairs` line, `known` counts reverts and confirmed pairs alone. It is a
   number there too, never null, and a 0 says nothing of `Repairs` lines.
 - The JSON Schema in the package requires the key and allows no key it does not list. So it fits
-  the lines this version writes and not those of 0.1.2, and the schema of 0.1.2 does not fit the
-  lines of this version.
+  the lines 0.1.3 writes and not those of 0.1.2, and the schema of 0.1.2 does not fit the lines of
+  0.1.3.
 - The plain report, which `append` prints too, has a new block of one line, `Changes that needed a
   repair`, between the first block and `Labeled repairs`.
 - `dashboard` refuses a line whose `known` cannot go with the counts beside it.
 
 Every other `--json` document, option and exit code is as it was in 0.1.2.
+
+**If the Action runs in your repository,** it stays on the version it has until its workflow names a
+later commit. The README says which line to change, under "`init` and the Action".
 
 ### Added
 
@@ -38,6 +46,7 @@ Every other `--json` document, option and exit code is as it was in 0.1.2.
 
 ### Changed
 
+- The Action installs poisson-repairs 0.1.3, with poisson-graph 0.2.7 and poisson-prove 0.7.6.
 - `dashboard` says under `Limits` that the first section counts a change once, beside the sentence
   that the kinds of evidence are counted apart.
 
