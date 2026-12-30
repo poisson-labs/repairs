@@ -115,7 +115,7 @@ REFUSALS: dict[str, tuple[str, dict[str, Any], Callable[[Made], dict[str, Any]]]
     "results, no final newline": ("results", {"lines": db.text([db.rich(0)]) + MARKS["a bad line's value"].encode()}, lambda made: {}),
     "newer_results": ("newer_results", {"lines": [db.rich(0, schema="poisson-repairs.result/2", note=MARKS["a bad line's value"])]}, lambda made: {}),
     "empty": ("empty", {"lines": [db.rich(0, repo="other/" + MARKS["a bad line's value"])]}, lambda made: {"more": ["--repo", "acme/shop", "--branch", "main"]}),
-    "several": ("several", {"lines": [db.rich(0), db.rich(1, branch=MARKS["a bad line's value"])]}, lambda made: {}),
+    "several": ("several", {"lines": [db.rich(0), db.rich(1, branch="develop", note=MARKS["a bad line's value"])]}, lambda made: {}),
     "series": ("series", {}, lambda made: {"more": ["--repo", MARKS["a bad line's value"], "--branch", "main"]}),
     "kind": ("kind", {"lines": db.blob({"schema": "poisson-repairs.sessions/1", "session": MARKS["a bad line's value"]})}, lambda made: {}),
     "private": ("private", {"by_model": (MARKS["a bad line's value"] + "\n").encode()}, lambda made: {}),
@@ -148,7 +148,8 @@ def test_c8_136_each_refusal_holds_none_of_them(tmp_path: Path, case: str) -> No
     assert done.err.startswith("poisson-repairs: ") and done.err.count("\n") == 1
     unmarked(done.raw_err)
     for word in ("QXNEWFOLDER", "QXCHECKOUTFOLDER", str(tmp_path), "/", "\\"):
-        assert word not in done.err.replace("owner/name", ""), word
+        # The one refusal that names a series writes its slug and its branch, and nothing else of the file.
+        assert word not in done.err.replace("owner/name", "").replace("It holds: acme/shop develop, acme/shop main.", ""), word
     assert not made.out.is_file()
     # The call's error holds none either, in its text or in what it carries.
     paths = {"source": made.source, "out": made.out, "by_model": made.by_model, "cost": made.cost} | {key: value for key, value in change(made).items() if key != "more"}

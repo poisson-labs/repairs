@@ -96,7 +96,10 @@ _EMPTY = "The results file has no line for this repo and branch."
 _EMPTY_FILE = (
     "The results file is empty: fetch the results branch and write the file from it again."
 )
-_SEVERAL = "The results file holds more than one repo or branch; pass --repo and --branch."
+_SEVERAL = (
+    "The results file holds more than one repo or branch; pass --repo and --branch. "
+    "It holds: {pairs}."
+)
 _SERIES = "--repo must be owner/name and --branch a branch name."
 _KIND = {
     "--from": "The file given to --from is not a results file.",
@@ -202,9 +205,9 @@ _TIME = re.compile(
 
 
 class DashboardError(Exception):
-    """A run the dashboard refused. `reason` is one of `DASHBOARD_REASONS`; the text is one fixed
-    sentence that varies only by a line number or an option's name, and holds nothing of a file's
-    contents and no path."""
+    """A run the dashboard refused. `reason` is one of `DASHBOARD_REASONS`; the text is fixed and
+    varies only by a line number or an option's name, and for `several` by the repo and branch
+    names to choose from. It holds nothing else of a file's contents and no path."""
 
     def __init__(self, sentence: str, *, reason: str) -> None:
         if reason not in DASHBOARD_REASONS:
@@ -648,17 +651,23 @@ def _refuse(reason: str, sentence: str) -> DashboardError:
 
 
 def _series(repo: object, branch: object) -> None:
-    """`--repo` and `--branch`: given together or not at all, each in its form."""
+    """`--repo` and `--branch`, each in its form: neither, the branch alone, or both."""
     for value in (repo, branch):
         if value is not None and not isinstance(value, str):
             raise TypeError("repo and branch are each a str or None")
     if repo is None and branch is None:
         return
     try:
-        _match(repo, _SLUG)
+        if repo is not None:
+            _match(repo, _SLUG)
         _name(branch)
     except _Bad:
         raise _refuse("series", _SERIES) from None
+
+
+def _pair(line: Document) -> tuple[str, str]:
+    """The series a line is of: its slug without case, and its branch."""
+    return line["repo"].lower(), line["branch"]
 
 
 def _decoded(line: bytes | str) -> str:
@@ -710,12 +719,12 @@ def _read_cut_line(line: bytes | str, number: int) -> DashboardError:
 
 def load_results(text: str | bytes, *, repo: str | None, branch: str | None) -> Results:
     """Read the whole text of a results file and return one series of it: with `repo` and
-    `branch` None, the file's one series; with both given, the lines of that slug (compared
-    without case) and that branch.
+    `branch` None, the file's one series; with `branch` alone, the one series of that branch;
+    with both given, the lines of that slug (compared without case) and that branch.
 
     Every line is checked, whichever series it is for, and the first line that breaks a rule
     refuses the file with its number. A file that is one document of another kind, a line of a
-    newer format, a file with no line of the series and a file of several series with none
+    newer format, a file with no line of the series and a file with several series of what was
     asked for are each a `DashboardError`."""
     if not isinstance(text, (str, bytes)):
         raise TypeError("text is a str or bytes")
@@ -738,15 +747,19 @@ def load_results(text: str | bytes, *, repo: str | None, branch: str | None) -> 
 
     if not lines:
         raise _refuse("empty", _EMPTY_FILE)
-    if repo is None or branch is None:
-        if len({(line["repo"].lower(), line["branch"]) for line in lines}) > 1:
-            raise _refuse("several", _SEVERAL)
-        series = lines
-    else:
-        wanted = (repo.lower(), branch)
-        series = [line for line in lines if (line["repo"].lower(), line["branch"]) == wanted]
+    series = [
+        line
+        for line in lines
+        if (branch is None or line["branch"] == branch)
+        and (repo is None or line["repo"].lower() == repo.lower())
+    ]
     if not series:
         raise _refuse("empty", _EMPTY)
+    if len({_pair(line) for line in series}) > 1:
+        # Every pair the file holds, in text order, each slug as its latest line writes it.
+        held = {_pair(line): f"{line['repo']} {line['branch']}" for line in lines}
+        pairs = ", ".join(held[pair] for pair in sorted(held))
+        raise _refuse("several", _SEVERAL.format(pairs=pairs))
     return Results(repo=series[-1]["repo"], branch=series[-1]["branch"], lines=tuple(series))
 
 

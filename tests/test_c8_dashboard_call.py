@@ -115,9 +115,9 @@ def test_c8_58_a_series_written_in_two_cases_takes_the_slug_of_its_last_line() -
     assert made.fact("Repo") == "ACME/shop" and made.title == "Repairs dashboard, ACME/shop, main"
 
 
-def test_c8_58_one_of_repo_and_branch_without_the_other_is_refused() -> None:
-    for repo, branch in (("acme/shop", None), (None, "main")):
-        assert db.refusal(lambda: db.load([db.line(0)], repo=repo, branch=branch)) == ("series", db.SERIES)
+def test_c8_58_a_repo_without_a_branch_is_refused_and_a_branch_alone_is_not() -> None:
+    assert db.refusal(lambda: db.load([db.line(0)], repo="acme/shop", branch=None)) == ("series", db.SERIES)
+    assert db.load([db.line(0)], repo=None, branch="main") == db.load([db.line(0)], repo="acme/shop", branch="main")
 
 
 @pytest.mark.parametrize("kind", ("by-model", "cost"))

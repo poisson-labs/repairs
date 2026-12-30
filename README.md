@@ -236,7 +236,9 @@ The same for every command:
 | 2 | the command line is wrong: the usage on standard error, or with no command at all the whole help |
 
 An interrupt exits 130. A refusal's sentence is fixed text: it names no path, address, branch,
-tag, commit, person or token, and of a file's bad line it gives the line's number at most.
+tag, commit, person or token, and of a file's bad line it gives the line's number at most. One
+sentence of `dashboard` is the exception: when a results file holds several repos or branches, it
+lists them, so that one can be picked.
 
 ## `report`
 
@@ -673,7 +675,7 @@ written into the workflow in single quotes with nothing to escape. The results b
 `poisson-repairs`, is refused as the branch to measure: `append` never measures the branch it
 writes to, so that workflow would fail on every push. `init` reads nothing of
 GitHub and runs no git command but `rev-parse` and `symbolic-ref`. It prints one line per file,
-and then the commands that draw a page of the numbers once the Action has run.
+and then the commands that draw a page of the branch's numbers once the Action has run.
 Commit both files on the measured branch to start the Action.
 
 **The workflow** runs on `push` to the measured branch only, so on every merge, and on no other
@@ -1005,7 +1007,8 @@ writes it.
 | `--out <file>` | required. Where the page is written. Its folder must exist |
 | `--private <file>` | a by-model document, as `by-model --out` writes one |
 | `--cost <file>` | a cost document, as `cost --out` writes one |
-| `--repo <owner/name>`, `--branch <name>` | which repo and branch the page is for, when the file holds more than one. Given together or not at all |
+| `--branch <name>` | which branch the page is for, when the file holds more than one |
+| `--repo <owner/name>` | which repo, when two in the file have that branch. Given only with `--branch` |
 
 No path has a default: the command reads the files it is given and nothing else. It reads no
 environment variable, runs no program, `git` included, and opens no connection. On success it
@@ -1017,7 +1020,8 @@ After the Action's first run, in the checkout:
     git show FETCH_HEAD:results.jsonl > ../results.jsonl
     poisson-repairs dashboard --from ../results.jsonl --out ../repairs.html
 
-The first line is needed each time there are new numbers: a clone holds the results branch only
+When two branches are measured, add `--branch <name>` to the last line, as the line `init` prints
+has it. The first line is needed each time there are new numbers: a clone holds the results branch only
 as it was when last fetched, and a clone of a single branch does not hold it at all.
 
 For a repository GitHub does not show to you, or one that is not on GitHub, a page can be drawn
@@ -1074,7 +1078,8 @@ change's name) is escaped as text and is never written into an attribute.
 ### What it refuses
 
 A refusal is one sentence on standard error and exit code 1, and writes no file. The sentence
-names an option or a line number, never a path and nothing of what a file holds.
+names an option or a line number, never a path and nothing of what a file holds, but for the repos
+and branches to pick from.
 
 | refusal | when |
 |---|---|
@@ -1084,8 +1089,8 @@ names an option or a line number, never a path and nothing of what a file holds.
 | a line was written by a newer `poisson-repairs` | its schema number is above 1 |
 | the file is not a results file | a landings document, a by-model or cost document, or a line of another command given to `--from` |
 | the results file is empty | a file of no bytes, as `git show` leaves when the results branch was not fetched |
-| no line for this repo and branch | a `--repo` and `--branch` the file does not hold |
-| more than one repo or branch | pass `--repo` and `--branch` |
+| no line for this repo and branch | a `--branch`, or a `--repo` and `--branch`, the file does not hold |
+| more than one repo or branch | the file holds several and none was picked, or two of its repos have the `--branch` given. The sentence lists every repo and branch the file holds |
 | a private document cannot be read, is of another kind, is newer, or is for another repo or branch | `--private` and `--cost`, each at most 16 MiB. A by-model document must name the same repo and branch; a cost document, which holds no branch, the same repo. Both name the repo without its owner, so two repos of one name under two owners are not told apart |
 | a private page inside a git checkout | below |
 | the page could not be written | the folder of `--out` is missing or not writable, or `--out` is a folder; and `--out` naming one of the inputs |

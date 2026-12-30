@@ -158,5 +158,5 @@ CONFIG_LEFT = "Left .poisson/repairs.toml as it was."
 SEE_THE_NUMBERS = (
     "To see the numbers after the first run: git fetch origin poisson-repairs && git show "
     "FETCH_HEAD:results.jsonl > ../results.jsonl && poisson-repairs dashboard --from "
-    "../results.jsonl --out ../repairs.html"
+    "../results.jsonl --out ../repairs.html --branch {branch}"
 )

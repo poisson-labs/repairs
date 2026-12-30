@@ -58,10 +58,12 @@ def test_c8_128_a_file_of_one_series_needs_no_option(tmp_path: Path) -> None:
 )
 def test_c8_128_a_file_of_more_than_one_series_is_refused_without_the_two_options(tmp_path: Path, others: list[dict[str, Any]]) -> None:
     lines = [db.rich(0), *others, db.rich(2)]
-    assert db.refusal(lambda: db.load(lines)) == ("several", db.SEVERAL)
-    assert db.refusal(lambda: db.load(list(reversed(lines)))) == ("several", db.SEVERAL)
+    pairs = ", ".join(sorted({f"{made['repo']} {made['branch']}" for made in lines}))
+    several = db.SEVERAL.format(pairs=pairs)
+    assert db.refusal(lambda: db.load(lines)) == ("several", several)
+    assert db.refusal(lambda: db.load(list(reversed(lines)))) == ("several", several)
     made = db.Files(tmp_path, lines)
-    assert db.refusal(made.write) == ("several", db.SEVERAL)
+    assert db.refusal(made.write) == ("several", several)
     assert not made.out.exists()
 
 
