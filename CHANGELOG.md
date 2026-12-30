@@ -6,6 +6,58 @@ All notable changes to Poisson Repairs are written here. The format follows
 
 ## Unreleased
 
+## 0.1.2 — 2026-12-30
+
+Tested with: poisson-graph 0.2.6, poisson-prove 0.7.6, Python 3.11–3.14, git 2.24.0, 2.39.5 and
+2.56.1. The lowest versions allowed are still 0.1.2 and 0.7.1.
+
+**If a script reads the output:**
+
+- The result document, which `report --json` prints and `append` writes as a results line, has
+  three new keys: `landings.oldest`, `labeled.near_miss_pulls`, and `confirmed` in each entry of
+  `by_class` and `by_node`. None is gone or renamed, and the format is still
+  `poisson-repairs.result/1`. 0.1.1 reads a file that holds lines of 0.1.2, and 0.1.2 a file that
+  holds lines of 0.1.1.
+- The JSON Schema in the package requires the three keys and allows no key it does not list. So it
+  fits the lines 0.1.2 writes and not those of 0.1.1, and the schema of 0.1.1 does not fit the
+  lines of 0.1.2.
+- The plain report, which `append` prints too, has new lines, each named below.
+- The last line `init` prints ends in `--branch <name>`.
+- `dashboard --branch` without `--repo` was a usage error, exit 2. It now draws the page, where one
+  repo in the file has that branch, and is refused with exit 1 otherwise. `--repo` without
+  `--branch` is still exit 2.
+
+Every other `--json` document, option and exit code is as it was in 0.1.1.
+
+**If the Action runs in your repository,** it stays on the version it has until its workflow names a
+later commit. The README says which line to change, under "`init` and the Action".
+
+### Added
+
+- `report` and `dashboard` give the confirmed rate by class and by part of the system. For a line
+  written by 0.1.1 or earlier the page says `not in this line`.
+- `report` says how many pairs in `.poisson/repairs/confirmed.jsonl` are not committed on the
+  measured branch yet. A pair counts once it is.
+- `report`, at a terminal, prints the titles of the two changes of each repair. Into a pipe or a
+  file it prints none, and no document holds one.
+- `report` says when `poisson.toml` has parts and none of them is in the measured repo, with the
+  name it looked for and the names the file has.
+- `dashboard`, while no change is old enough for a rate, says from what day there can be one.
+- `dashboard` names the pull requests that hold near misses, as in `Near misses: 2 (#3, #7)`.
+
+### Changed
+
+- The Action installs poisson-repairs 0.1.2, with poisson-graph 0.2.6 and poisson-prove 0.7.6.
+- `dashboard`, given a results file of several repos or branches and none picked, lists the ones
+  the file holds.
+- The README says which Python the install needs before the install lines, and which name a part's
+  `repo` in `poisson.toml` has to match.
+
+### Fixed
+
+- The `dashboard` command that `init` prints was refused once two branches were measured, since it
+  named neither. It now names the branch.
+
 ## 0.1.1 — 2026-12-29
 
 Tested with: poisson-graph 0.2.5, poisson-prove 0.7.5, Python 3.11–3.14, git 2.24.0, 2.39.5 and
