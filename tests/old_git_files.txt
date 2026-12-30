@@ -39,6 +39,7 @@ tests/test_c8_report_committed.py
 tests/test_c8_report_offline.py
 tests/test_c8_report_pointers.py
 tests/test_c8_report_private.py
+tests/test_c8_report_titles.py
 tests/test_c8_result_document.py
 tests/test_c8_reverts.py
 tests/test_c8_rewrites.py

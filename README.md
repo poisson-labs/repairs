@@ -65,7 +65,8 @@ a small project whose history is finished, so your numbers will be the ones belo
     git clone https://github.com/sstephenson/bats.git && cd bats
     poisson-repairs report --offline
 
-It prints, in full:
+Into a pipe or a file it prints this, in full. At a terminal each repair is also followed by the
+titles of its two changes:
 
     Repairs report
     Repo: sstephenson/bats
@@ -378,6 +379,9 @@ The blocks, in order. One marked "when" is left out otherwise.
 | `By part of the system` | when a landing belongs to a part named in `poisson.toml`: the same per part |
 | `Suggested, not counted` | when the working tree has suggested pairs that are not confirmed |
 | `Limits` | three sentences, every time |
+
+At a terminal each repair is followed by two more lines, `Later:` and `Earlier:`, with the title of
+each change, cleaned as `candidates` cleans them. Into a pipe or a file the report holds no title.
 
 These sentences are fixed text, with the window's own number:
 

@@ -4,12 +4,14 @@ from __future__ import annotations
 
 import datetime as dt
 import json
+from collections.abc import Mapping
 from typing import Any
 
 from poisson_graph.defects import CLASSES
 
 from poisson_repairs.collect._records import near_miss_pulls
 
+from ._candidates import shown
 from ._records import TOO_SMALL, Report, waiting
 
 # --- the fixed sentences ------------------------------------------------------------------------
@@ -113,9 +115,17 @@ def render(report: Report) -> str:
     return _Page(report).text()
 
 
+def render_titled(report: Report, titles: Mapping[str, str]) -> str:
+    """The plain report for a terminal: each repair is followed by the titles of its two changes.
+    `titles` has one for each landing a printed link names. A title is text from the repository
+    and goes through `shown`."""
+    return _Page(report, titles).text()
+
+
 class _Page:
-    def __init__(self, report: Report) -> None:
+    def __init__(self, report: Report, titles: Mapping[str, str] | None = None) -> None:
         self.report = report
+        self.titles = titles
         self.doc: Document = json.loads(report.line)
         self.window: int = self.doc["window_days"]
         self.read: bool = self.doc["github"] == "read"
@@ -223,6 +233,9 @@ class _Page:
                 f"{self.landing(link.repairing)} repaired {self.landing(link.repaired)} "
                 f"after {format(link.days, '.1f')} days"
             )
+            if self.titles is not None:
+                lines.append(f"  Later:   {shown(self.titles[link.repairing])}")
+                lines.append(f"  Earlier: {shown(self.titles[link.repaired])}")
         for line in unresolved:
             target = line.target
             if line.reason == "other_repo":
