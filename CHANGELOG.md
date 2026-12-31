@@ -6,7 +6,7 @@ All notable changes to Poisson Repairs are written here. The format follows
 
 ## Unreleased
 
-## 0.1.3 — 2026-12-30
+## 0.1.3 — 2026-12-31
 
 Tested with: poisson-graph 0.2.7, poisson-prove 0.7.6, Python 3.11–3.14, git 2.24.0, 2.39.5 and
 2.56.1. The lowest versions allowed are still 0.1.2 and 0.7.1.
