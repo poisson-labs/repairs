@@ -592,7 +592,8 @@ when the file would be larger than one mebibyte with it, which is the most any c
 A second file, `.poisson/repairs/suggestions.jsonl`, takes lines of the same form from a person
 or their own tools. It is read from the working tree by the plain report alone, which lists each
 suggested pair that is not confirmed under `Suggested, not counted`. It changes no count and no
-byte of the result document. Both files hold ids only: a line with any other key is refused.
+byte of the result document. Both files hold ids only: a line with any other key, or with one of
+the two given twice, is refused.
 
 ## `append` and the results file
 
@@ -662,7 +663,8 @@ file in this version.
 
 **A results file that cannot be read is never written to.** A file that is not UTF-8, does not
 end in a newline, or holds a line that is not a result document of this version is refused and
-left byte for byte as it was. A line of a newer schema is refused with its own sentence. An
+left byte for byte as it was. So is one with a line that gives a key twice, or that lists a link
+with a field missing or damaged. A line of a newer schema is refused with its own sentence. An
 empty file, or none, is a file with no line.
 
 **Refusals** follow the other commands: one sentence on standard error, exit 1, nothing written.

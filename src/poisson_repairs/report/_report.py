@@ -21,6 +21,7 @@ from poisson_graph import defects as d
 from poisson_repairs import __version__
 from poisson_repairs.collect._records import is_id, is_name, near_miss_pulls
 
+from ._files import once
 from ._records import (
     BASELINE,
     EMPTY,
@@ -511,7 +512,7 @@ def _earlier_lines(
     values: list[Any] = []
     for row in rows:
         try:
-            value = json.loads(row)
+            value = json.loads(row, object_pairs_hook=once)
         except (ValueError, RecursionError):
             value = None
         if isinstance(value, dict) and isinstance(value.get("schema"), str):

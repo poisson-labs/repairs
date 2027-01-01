@@ -41,6 +41,10 @@ All notable changes to Poisson Repairs are written here. The format follows
   given it is as it was, and so are the lines printed into a pipe or a file.
 - `append` looked up the branch and the repository twice, so a branch checked out while it ran got a
   line in place of the one it had looked for. It now measures the ones it found at its start.
+- A line that gives one key twice was read with the last of the two. `report`, `append` and
+  `confirm` now refuse it and name the line, as `dashboard` does. **A file refused now that was
+  taken before:** a results file, a confirmed pairs file or a suggested pairs file with such a
+  line. No release of Poisson Repairs writes one.
 
 ## 0.1.3 — 2026-12-31
 
