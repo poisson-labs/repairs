@@ -25,6 +25,10 @@ All notable changes to Poisson Repairs are written here. The format follows
   results file left one line, and two `confirm` runs in one checkout left one pair. Each run now
   waits for the other and reads the file again before it writes. This holds on macOS and Linux;
   where the system or the file system cannot lock a folder, a run writes as before.
+- `append` and `report --results` took an earlier results line whose `new_links` held an entry with
+  a field missing or damaged, and could then list a link as new that was not. They now refuse the
+  file and name the line, as `dashboard` does. **A file refused now that was taken before:** one
+  with such an entry. Every line 0.1.0 to 0.1.3 wrote is read as before.
 
 ## 0.1.3 — 2026-12-31
 
