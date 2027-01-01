@@ -481,7 +481,10 @@ def _is_link(value: object) -> bool:
     return (
         is_id(value["from"])
         and is_id(value["to"])
-        and all(pull is None or (type(pull) is int and pull >= 1) for pull in pulls)
+        and all(
+            pull is None or (type(pull) is int and 1 <= pull <= sys.float_info.max)
+            for pull in pulls
+        )
         and value["basis"] in d.BASES
         and value["class"] in d.CLASSES
         and type(days) in (int, float)

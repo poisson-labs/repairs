@@ -61,6 +61,9 @@ All notable changes to Poisson Repairs are written here. The format follows
   `init` what it had written and made. The exit code is still 130.
 - A results line whose format number has more than 4,300 digits stopped `report` and `append` with
   `the run stopped on an unexpected ValueError.` It is now refused as a line of a newer version.
+- `dashboard` stopped with `the run stopped on an unexpected OverflowError.` on a whole number too
+  large for the machine's numbers. It now refuses the results line by its number, and a by-model or
+  cost document, as it does for any other value out of range.
 
 ## 0.1.3 — 2026-12-31
 
