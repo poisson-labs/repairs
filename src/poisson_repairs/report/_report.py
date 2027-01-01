@@ -215,7 +215,7 @@ class _Build:
             return None, None
         for line in self.before:
             for held in line["comparisons"] or ():
-                if held["after"] == row["after"] and held["at"] == row["at"]:
+                if held["after"] == row["after"] and _time(held["at"]) == at:
                     return line["as_of"], _time(line["as_of"]) > at
         return time_text(self.as_of), self.as_of > at
 

@@ -32,6 +32,9 @@ All notable changes to Poisson Repairs are written here. The format follows
 - `confirm` could take the confirmed pairs file over one mebibyte, the most any command reads, and
   every later `report`, `append` and `confirm` then refused it. It now refuses the pair that would
   not fit and leaves the file as it was.
+- A process change was taken for a new one, and could be marked as declared in hindsight, when an
+  earlier results line wrote the same time in other digits, such as `.50` for `.5`. Times are now
+  compared as times.
 
 ## 0.1.3 — 2026-12-31
 
