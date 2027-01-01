@@ -759,26 +759,27 @@ repository's pull requests and issues. Without one, `report` and `collect` still
 history with `--offline`; `append` takes no `--offline`, and writes no line that GitHub was not
 read for.
 
-**The version it installs.** The Action installs `poisson-repairs==0.1.2` from PyPI. The workflow
+**The version it installs.** The Action installs `poisson-repairs==0.1.3` from PyPI. The workflow
 names the Action by one commit, and that commit names the version of `poisson-repairs` and of
 everything installed with it. So a repository stays on the version it started with until its
 workflow names a later commit.
 
-**Moving up from 0.1.1 or 0.1.0.** A workflow that an earlier `init` wrote runs that version until
-you change one line of it. In `.github/workflows/poisson-repairs.yml`, on the measured branch,
+**Moving up from 0.1.2, 0.1.1 or 0.1.0.** A workflow that an earlier `init` wrote runs that version
+until you change one line of it. In `.github/workflows/poisson-repairs.yml`, on the measured branch,
 replace
-
-    uses: poisson-labs/repairs@2a610a3b036948aee23b0542dab26ef986f7a8be
-
-with
 
     uses: poisson-labs/repairs@b921c7ee49a21f65976360dbcbefb8cca75d3844
 
-and commit it. That is the line 0.1.1 wrote; the one 0.1.0 wrote names
-`e20dde79a41ebde8b86fac13186c1b2b447758fb`, and is replaced the same way. Nothing else in the file
-changes, and the settings file stays as it is. The push that brings the change to the measured
-branch already runs 0.1.2. The lines in the results file stay as they were written, and one file
-may hold lines of all three versions: each version reads them. `init` from 0.1.2 writes this same
+with
+
+    uses: poisson-labs/repairs@ddcc99530f476b62a9276a9bf594a53754f0672a
+
+and commit it. That is the line 0.1.2 wrote; the one 0.1.1 wrote names
+`2a610a3b036948aee23b0542dab26ef986f7a8be` and the one 0.1.0 wrote
+`e20dde79a41ebde8b86fac13186c1b2b447758fb`, and each is replaced the same way. Nothing else in the
+file changes, and the settings file stays as it is. The push that brings the change to the measured
+branch already runs 0.1.3. The lines in the results file stay as they were written, and one file
+may hold lines of all four versions: each version reads them. `init` from 0.1.3 writes this same
 workflow, but never over a file with other bytes: to have it write the file again, delete the old
 one first.
 

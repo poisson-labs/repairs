@@ -37,7 +37,7 @@ def test_c8_129_a_page_with_everything_has_the_fifteen_sections_in_order() -> No
     assert len(ids) == len(set(ids)), "no id is written twice"
 
 
-def test_c8_129_a_page_with_nothing_more_has_the_nine_that_are_always_there() -> None:
+def test_c8_129_a_page_with_nothing_more_has_the_ten_that_are_always_there() -> None:
     page = db.page([plain(0), plain(1)])
     assert page.sections() == expected()
     assert tuple(page.ids()) == db.ALWAYS
