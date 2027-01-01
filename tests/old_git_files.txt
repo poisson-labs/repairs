@@ -58,6 +58,7 @@ tests/test_c8_roots_bytes.py
 tests/test_c8_see_the_numbers.py
 tests/test_c8_settings_tables.py
 tests/test_c8_setup_not_loaded.py
+tests/test_c8_stopped.py
 tests/test_c8_stored_line_text.py
 tests/test_c8_two_branches.py
 tests/test_c8_two_writers.py

@@ -60,12 +60,14 @@ def write(out: str, data: bytes) -> None:
             os.fsync(file.fileno())
         os.chmod(temporary, 0o666 & ~_umask())
         os.replace(temporary, target)
-    except OSError:
+    except BaseException as error:
         try:
             os.unlink(temporary)
         except OSError:
             pass
-        raise CollectError(OUT, reason="out") from None
+        if isinstance(error, OSError):
+            raise CollectError(OUT, reason="out") from None
+        raise
 
 
 def _umask() -> int:

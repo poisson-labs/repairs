@@ -101,9 +101,11 @@ def write_both(checkout: str | os.PathLike[str], *, branch: str | None) -> tuple
             _write_new(workflow, text, top=top, made=made, written=written)
         if write_config:
             _write_new(config, CONFIG_TEXT.encode("ascii"), top=top, made=made, written=written)
-    except OSError:
+    except BaseException as error:
         _take_back(made, written)
-        raise AppendError(INIT_OUT, reason="out") from None
+        if isinstance(error, OSError):
+            raise AppendError(INIT_OUT, reason="out") from None
+        raise
     return Inited(workflow_written=write_workflow, config_written=write_config), name
 
 
@@ -129,7 +131,8 @@ def _write_new(
     written: list[tuple[str, os.stat_result]],
 ) -> None:
     """Write a file that is not there yet, whole, making its folders. Each folder made is noted in
-    `made`, and the file in `written`."""
+    `made`, and the file in `written`, just before it is there, so that a run stopped at any
+    moment knows of it."""
     folder = os.path.dirname(path)
     missing: list[str] = []
     walk = folder
@@ -137,8 +140,12 @@ def _write_new(
         missing.append(walk)
         walk = os.path.dirname(walk)
     for one in reversed(missing):
-        os.mkdir(one)
         made.append(one)
+        try:
+            os.mkdir(one)
+        except OSError:
+            made.pop()  # another program made it first
+            raise
     handle, temporary = tempfile.mkstemp(prefix=".poisson-repairs-", suffix=".tmp", dir=folder)
     try:
         with os.fdopen(handle, "wb") as file:
@@ -150,7 +157,7 @@ def _write_new(
         os.chmod(temporary, 0o666 & ~mask)
         written.append((path, os.stat(temporary)))
         os.replace(temporary, path)
-    except OSError:
+    except BaseException:
         try:
             os.unlink(temporary)
         except OSError:

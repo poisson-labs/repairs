@@ -263,9 +263,11 @@ def _write(target: str, data: bytes) -> None:
         os.umask(mask)
         os.chmod(temporary, 0o666 & ~mask)
         os.replace(temporary, target)
-    except OSError:
+    except BaseException as error:
         try:
             os.unlink(temporary)
         except OSError:
             pass
-        raise ReportError(CONFIRMED_NOT_WRITTEN, reason="confirmed") from None
+        if isinstance(error, OSError):
+            raise ReportError(CONFIRMED_NOT_WRITTEN, reason="confirmed") from None
+        raise

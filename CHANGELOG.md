@@ -56,6 +56,9 @@ All notable changes to Poisson Repairs are written here. The format follows
   head already has its line.
 - `init` wrote a workflow for a branch such as `poisson-repairs/trunk`, which could never push its
   results: git keeps no `poisson-repairs` branch beside it. It now refuses such a branch.
+- Ctrl-C while `append`, `confirm`, `collect` or `init` wrote its file left a temporary file behind,
+  and `init` left the workflow without the settings file. Each now removes its temporary file, and
+  `init` what it had written and made. The exit code is still 130.
 
 ## 0.1.3 — 2026-12-31
 
