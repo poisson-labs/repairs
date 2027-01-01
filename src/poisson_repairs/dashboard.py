@@ -47,6 +47,7 @@ from poisson_repairs.report._render import (
     RULE_LIMITS,
     TOO_YOUNG,
     any_repair_line,
+    days_of,
     first_day,
     rate_line,
     share,
@@ -1177,9 +1178,9 @@ class _Page:
             ("Branch", _esc(self.results.branch)),
             ("Head", _esc(latest["head"])),
             ("As of", _esc(latest["as_of"])),
-            ("Window", f"{self.window} days"),
+            ("Window", days_of(self.window)),
             ("Changes merged", str(landings["all"])),
-            (f"Changes at least {self.window} days old", str(landings["matured"])),
+            (f"Changes at least {days_of(self.window)} old", str(landings["matured"])),
             ("Tied to a pull request", _NOT_READ_CELL if with_pr is None else str(with_pr)),
             (
                 "Results lines",
@@ -1206,7 +1207,7 @@ class _Page:
         if landings["matured"] == 0 and "oldest" in landings:
             day = first_day(_instant(landings["oldest"]), self.window)
             if day is not None:
-                parts.append(_para(FIRST_RATE.format(day=day, W=self.window)))
+                parts.append(_para(FIRST_RATE.format(day=day, days=days_of(self.window))))
         parts.append("</header>")
         return "\n".join(parts)
 
@@ -1241,7 +1242,7 @@ class _Page:
     # sections 1 to 3
 
     def _no_rate(self, window: int) -> str:
-        return NO_RATE.format(W=window)
+        return NO_RATE.format(days=days_of(window))
 
     def _withheld(self) -> str:
         """Why the latest line gives no labeled value: GitHub was not read, or it was and no
@@ -1322,7 +1323,7 @@ class _Page:
             if window != self.ordered[place - 1]["window_days"]:
                 x = self.xs[place]
                 inside.append(_upright(x, "window"))
-                inside.append(_flag_text(x, row, "window", f"window {window} days"))
+                inside.append(_flag_text(x, row, "window", f"window {days_of(window)}"))
                 row += 1
         changed = row > 0
 
@@ -1518,7 +1519,9 @@ class _Page:
             if found["word"] == "too small to tell":
                 # One of the two periods has no matured landing, or the fall cannot be caught.
                 notes.append(
-                    NO_MATURED_SIDE.format(W=self.window) if found["p"] is None else NOT_CATCHABLE
+                    NO_MATURED_SIDE.format(days=days_of(self.window))
+                    if found["p"] is None
+                    else NOT_CATCHABLE
                 )
             if found["hindsight"] is None:
                 notes.append(NO_RESULTS_FILE)
@@ -1602,16 +1605,14 @@ class _Page:
         if any(row["by_log"] > 0 for row in rows):
             parts.append(_para(_TAKEN_FROM_A_LOG))
         repo, branch = _esc(document["repo"]), _esc(document["branch"])
-        window = document["window_days"]
+        window = days_of(document["window_days"])
         if document["head"] is None and document["as_of"] is None:
-            parts.append(
-                _para(f"Computed for {repo}, {branch}, with no landing, window {window} days.")
-            )
+            parts.append(_para(f"Computed for {repo}, {branch}, with no landing, window {window}."))
         else:
             parts.append(
                 _para(
                     f"Computed for {repo}, {branch}, head {_esc(document['head'])}, as of "
-                    f"{_esc(document['as_of'])}, window {window} days."
+                    f"{_esc(document['as_of'])}, window {window}."
                 )
             )
         if rows:
@@ -1770,7 +1771,7 @@ class _Page:
             row = [
                 _esc(line["as_of"]),
                 _esc(line["head"]),
-                f"{line['window_days']} days",
+                days_of(line["window_days"]),
                 *(family(line, name) for name in _FAMILIES),
             ]
             if self.any_inferred:
@@ -1816,7 +1817,7 @@ class _Page:
     def _limits(self) -> list[str]:
         limits = (
             NOT_INDEPENDENT,
-            TOO_YOUNG.format(W=self.window),
+            TOO_YOUNG.format(days=days_of(self.window)),
             NEEDS_THE_LINE,
             _COUNTED_APART,
             _EACH_POINT,

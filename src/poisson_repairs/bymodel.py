@@ -263,14 +263,13 @@ def _count(n: int, word: str) -> str:
 
 def render(value: Document) -> str:
     """The table of a by-model document, as one text ending in a newline."""
-    window = value["window_days"]
+    window = _count(value["window_days"], "day")
     lines = [OBSERVATIONAL]
     if any(row["by_log"] for row in value["rows"]):
         lines.append(BY_LOG)
     lines += [
         "",
-        f"{value['repo']}: defect rate by task type and model, "
-        f"labeled repairs within {window} days",
+        f"{value['repo']}: defect rate by task type and model, labeled repairs within {window}",
     ]
     if value["as_of"] is not None:
         lines.append(f"Counted to {value['as_of']}.")
@@ -300,7 +299,7 @@ def render(value: Document) -> str:
     lines += [
         "",
         f"unattributed  {_count(none['landings'], 'landing')}, {none['matured']} matured, "
-        f"{none['repaired_in_window']} repaired within {window} days"
+        f"{none['repaired_in_window']} repaired within {window}"
         + (f" ({reasons})" if reasons else ""),
     ]
     if value["comparisons"]:

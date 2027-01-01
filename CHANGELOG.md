@@ -16,6 +16,8 @@ All notable changes to Poisson Repairs are written here. The format follows
   without a word when `poisson.toml` at the measured commit did not load. They now say so under `By
   part of the system`, and name the command that tells what is wrong with the file. The line holds
   nothing of the file, and the results line and the `--json` documents are as they were.
+- With a window of one day the report, the page and `by-model`'s table said `1 days`. They now say
+  `1 day`.
 
 ## 0.1.3 — 2026-12-31
 

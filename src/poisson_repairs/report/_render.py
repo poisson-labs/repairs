@@ -16,9 +16,9 @@ from ._records import TOO_SMALL, Report, waiting
 
 # --- the fixed sentences ------------------------------------------------------------------------
 #
-# `{W}` is the window in days.
+# `{days}` is the window with its noun: `1 day`, `30 days`.
 
-NO_RATE = "No change is {W} days old yet, so there is no rate."
+NO_RATE = "No change is {days} old yet, so there is no rate."
 _NO_GITHUB = "this run did not read GitHub"
 _NO_PULL_REQUEST = "no change on this branch is tied to a pull request"
 NOT_READ = f"Labeled repairs were not read: {_NO_GITHUB}."
@@ -34,7 +34,7 @@ RULE_LIMITS = (
     "The same-lines rule cannot see a repair that only adds lines, a repair in a file its "
     "target did not touch, or a repair whose title has no fix word."
 )
-NO_MATURED_SIDE = "Too small to tell: one of the two periods has no change {W} days old yet."
+NO_MATURED_SIDE = "Too small to tell: one of the two periods has no change {days} old yet."
 NOT_CATCHABLE = (
     "Too small to tell: with these counts even a fall to zero would not have been caught."
 )
@@ -48,11 +48,11 @@ NOT_INDEPENDENT = (
     "Changes are not independent trials (one session can produce several), so each interval "
     "is the binomial's and may be too narrow."
 )
-TOO_YOUNG = "A change younger than {W} days is not in any rate."
+TOO_YOUNG = "A change younger than {days} is not in any rate."
 NEEDS_THE_LINE = "A labeled rate depends on people writing the Repairs line."
 
 FIRST_RATE = (
-    "First rate: {day} at the earliest, with a change merged once the oldest is {W} days old."
+    "First rate: {day} at the earliest, with a change merged once the oldest is {days} old."
 )
 WRITE_THE_LINE = (
     "A near miss is not counted. In the pull request's description, write the line as "
@@ -78,8 +78,8 @@ SETUP_NOT_LOADED = (
     "what is wrong with it, run poisson-graph downstream --working-tree in its folder."
 )
 
-# The one count over Repairs lines, reverts and confirmed pairs. `{days}` is the window with its
-# noun, and `{changes}` the matured landings with theirs: `1 day`, `230 changes`.
+# The one count over Repairs lines, reverts and confirmed pairs. `{changes}` is the matured landings
+# with their noun: `1 change`, `230 changes`.
 
 ANY_REPAIR = "Changes that needed a repair"
 NOT_IN_THE_LINE = (
@@ -140,6 +140,11 @@ def _counted(number: int, noun: str) -> str:
     return f"{number} {noun}" if number == 1 else f"{number} {noun}s"
 
 
+def days_of(window: int) -> str:
+    """The window as every sentence writes it: `1 day`, `30 days`."""
+    return _counted(window, "day")
+
+
 def any_repair_line(line: Document) -> str:
     """What one results line says of the changes that needed a repair, each counted once. The
     report asks of its own document and the page of its latest line, so both say the same.
@@ -149,7 +154,7 @@ def any_repair_line(line: Document) -> str:
     if "any_repair" not in line:  # a line of 0.1.2 or earlier
         return NOT_IN_THE_LINE
     known, matured = line["any_repair"]["known"], line["landings"]["matured"]
-    days = _counted(line["window_days"], "day")
+    days = days_of(line["window_days"])
     if matured == 0:
         return NO_COUNT.format(days=days)
     if line["labeled"] is not None:
@@ -200,7 +205,7 @@ class _Page:
     # --- small parts -----------------------------------------------------------------------------
 
     def say(self, sentence: str) -> str:
-        return sentence.replace("{W}", str(self.window))
+        return sentence.replace("{days}", days_of(self.window))
 
     def rate(self, rate: Document | None) -> str:
         return rate_line(rate) if rate is not None else self.say(NO_RATE)
@@ -237,7 +242,7 @@ class _Page:
             f"Branch: {doc['branch']}",
             f"Head: {doc['head']}",
             f"As of: {doc['as_of']}",
-            f"Window: {self.window} days",
+            f"Window: {days_of(self.window)}",
             f"Landings: {doc['landings']['all']}",
             f"Matured landings: {doc['landings']['matured']}",
         ]

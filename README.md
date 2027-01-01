@@ -400,7 +400,7 @@ The blocks, in order. One marked "when" is left out otherwise.
 At a terminal each repair is followed by two more lines, `Later:` and `Earlier:`, with the title of
 each change, cleaned as `candidates` cleans them. Into a pipe or a file the report holds no title.
 
-These sentences are fixed text, with the window's own number:
+These sentences are fixed text, with the window's own number, `1 day` for a window of one:
 
 - `At least 3 of the 230 changes at least 30 days old needed a repair within 30 days. Each is
   counted once, whether a Repairs line, a revert or a confirmed pair shows it, and the count is
