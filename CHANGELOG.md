@@ -18,6 +18,9 @@ All notable changes to Poisson Repairs are written here. The format follows
   nothing of the file, and the results line and the `--json` documents are as they were.
 - With a window of one day the report, the page and `by-model`'s table said `1 days`. They now say
   `1 day`.
+- `init`, when it could not write its second file, removed each folder it had made with everything
+  in it, so a file another program had put there meanwhile was lost. It now removes the files it
+  wrote itself, and a folder it made only when the folder is empty.
 
 ## 0.1.3 — 2026-12-31
 

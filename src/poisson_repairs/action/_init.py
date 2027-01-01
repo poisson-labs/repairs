@@ -4,8 +4,8 @@ nothing. It reads nothing of GitHub and runs no git subcommand but `rev-parse` a
 
 from __future__ import annotations
 
+import contextlib
 import os
-import shutil
 import tempfile
 
 from poisson_repairs.collect._git import Git
@@ -89,28 +89,41 @@ def write_both(checkout: str | os.PathLike[str], *, branch: str | None) -> tuple
     write_config = not os.path.lexists(config)
 
     made: list[str] = []
-    written: list[str] = []
+    written: list[tuple[str, os.stat_result]] = []
     try:
         if write_workflow:
-            _write_new(workflow, text, top=top, made=made)
-            written.append(workflow)
+            _write_new(workflow, text, top=top, made=made, written=written)
         if write_config:
-            _write_new(config, CONFIG_TEXT.encode("ascii"), top=top, made=made)
-            written.append(config)
+            _write_new(config, CONFIG_TEXT.encode("ascii"), top=top, made=made, written=written)
     except OSError:
-        for path in written:
-            try:
-                os.unlink(path)
-            except OSError:
-                pass
-        for path in reversed(made):
-            shutil.rmtree(path, ignore_errors=True)
+        _take_back(made, written)
         raise AppendError(INIT_OUT, reason="out") from None
     return Inited(workflow_written=write_workflow, config_written=write_config), name
 
 
-def _write_new(path: str, data: bytes, *, top: str, made: list[str]) -> None:
-    """Write a file that is not there yet, whole, making its folders and noting each one made."""
+def _take_back(made: list[str], written: list[tuple[str, os.stat_result]]) -> None:
+    """Undo what a stopped run did, and nothing another program did meanwhile: a file goes while
+    it is still the one this run wrote, and a folder this run made goes while it is empty."""
+    for path, wrote in written:
+        with contextlib.suppress(OSError):
+            held = os.lstat(path)
+            if os.path.samestat(held, wrote) and held.st_mtime_ns == wrote.st_mtime_ns:
+                os.unlink(path)
+    for folder in reversed(made):
+        with contextlib.suppress(OSError):
+            os.rmdir(folder)
+
+
+def _write_new(
+    path: str,
+    data: bytes,
+    *,
+    top: str,
+    made: list[str],
+    written: list[tuple[str, os.stat_result]],
+) -> None:
+    """Write a file that is not there yet, whole, making its folders. Each folder made is noted in
+    `made`, and the file in `written`."""
     folder = os.path.dirname(path)
     missing: list[str] = []
     walk = folder
@@ -129,6 +142,7 @@ def _write_new(path: str, data: bytes, *, top: str, made: list[str]) -> None:
         mask = os.umask(0o022)
         os.umask(mask)
         os.chmod(temporary, 0o666 & ~mask)
+        written.append((path, os.stat(temporary)))
         os.replace(temporary, path)
     except OSError:
         try:
