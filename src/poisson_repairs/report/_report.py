@@ -517,7 +517,7 @@ def _earlier_lines(
             value = None
         if isinstance(value, dict) and isinstance(value.get("schema"), str):
             found = _SCHEMA.fullmatch(value["schema"])
-            if found is not None and int(found.group(1)) > 1:
+            if found is not None and found.group(1) != "1":
                 raise ReportError(NEWER_RESULTS, reason="newer_results")
         values.append(value)
     if not ended:

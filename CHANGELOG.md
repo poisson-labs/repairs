@@ -59,6 +59,8 @@ All notable changes to Poisson Repairs are written here. The format follows
 - Ctrl-C while `append`, `confirm`, `collect` or `init` wrote its file left a temporary file behind,
   and `init` left the workflow without the settings file. Each now removes its temporary file, and
   `init` what it had written and made. The exit code is still 130.
+- A results line whose format number has more than 4,300 digits stopped `report` and `append` with
+  `the run stopped on an unexpected ValueError.` It is now refused as a line of a newer version.
 
 ## 0.1.3 — 2026-12-31
 
