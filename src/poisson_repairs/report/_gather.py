@@ -31,6 +31,7 @@ from ._files import PAIRS_MAX, load_pairs, load_settings
 from ._records import (
     CONFIRMED_FILE,
     CONFIRMED_NOT_WRITTEN,
+    CONFIRMED_TOO_LARGE,
     NO_WORKING_TREE,
     PAIR_EQUAL,
     PAIR_NOT_IDS,
@@ -195,7 +196,10 @@ def confirm(
         held = _file(top, CONFIRMED_FILE, kind="confirmed")
         if (repairing, repaired) in load_pairs(held, kind="confirmed"):
             return False
-        _write(target, (held or b"") + line.encode("ascii"))
+        data = (held or b"") + line.encode("ascii")
+        if len(data) > PAIRS_MAX:
+            raise ReportError(CONFIRMED_TOO_LARGE, reason="confirmed")
+        _write(target, data)
     return True
 
 

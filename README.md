@@ -584,7 +584,8 @@ the working tree, written whole, and prints `Recorded. It is counted once
 .poisson/repairs/confirmed.jsonl is committed on the measured branch.`, or `Already recorded.`
 Until then the plain report counts it under `Waiting`.
 It reads git only and commits nothing. A pair is refused when either is not a full id, when they
-are the same, when either is not a landing of the branch, or when `<to>` is not the earlier one.
+are the same, when either is not a landing of the branch, when `<to>` is not the earlier one, or
+when the file would be larger than one mebibyte with it, which is the most any command reads.
 
 A second file, `.poisson/repairs/suggestions.jsonl`, takes lines of the same form from a person
 or their own tools. It is read from the working tree by the plain report alone, which lists each

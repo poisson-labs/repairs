@@ -29,6 +29,9 @@ All notable changes to Poisson Repairs are written here. The format follows
   a field missing or damaged, and could then list a link as new that was not. They now refuse the
   file and name the line, as `dashboard` does. **A file refused now that was taken before:** one
   with such an entry. Every line 0.1.0 to 0.1.3 wrote is read as before.
+- `confirm` could take the confirmed pairs file over one mebibyte, the most any command reads, and
+  every later `report`, `append` and `confirm` then refused it. It now refuses the pair that would
+  not fit and leaves the file as it was.
 
 ## 0.1.3 — 2026-12-31
 

@@ -11,6 +11,7 @@ tests/test_c8_candidates.py
 tests/test_c8_candidates_terminal.py
 tests/test_c8_command.py
 tests/test_c8_confirm.py
+tests/test_c8_confirm_limit.py
 tests/test_c8_dashboard_private.py
 tests/test_c8_diff_settings.py
 tests/test_c8_document.py
