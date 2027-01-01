@@ -5,10 +5,11 @@ from __future__ import annotations
 import sys
 from collections.abc import Mapping
 
+from poisson_repairs._saved import say_done
 from poisson_repairs.collect import CollectError, GitHubAccess
 from poisson_repairs.collect._command import DEFAULT_API_URL
 
-from ._candidates import candidates, to_line, to_text
+from ._candidates import candidates, options, to_line, to_text
 from ._gather import confirm, read, titles
 from ._records import RESULTS_UNREADABLE, ReportError
 from ._render import render, render_titled
@@ -39,6 +40,20 @@ def _for_terminal(text: str) -> str:
     """The text with `?` for each character the terminal's encoding does not have."""
     encoding = sys.stdout.encoding
     return text.encode(encoding, "replace").decode(encoding)
+
+
+def for_output(text: str) -> str:
+    """The text with `?` for each character the output's encoding does not have. An output that
+    takes them all, or that says itself what it writes for the others, is given the text as it
+    is."""
+    encoding = getattr(sys.stdout, "encoding", None)
+    if encoding is None:
+        return text
+    try:
+        text.encode(encoding, sys.stdout.errors or "strict")
+    except UnicodeEncodeError:
+        return _for_terminal(text)
+    return text
 
 
 def _print(text: str) -> int:
@@ -85,7 +100,7 @@ def run_report(
             named = titles(checkout, [i for one in shown for i in (one.repairing, one.repaired)])
             text = _for_terminal(render_titled(made, named))
         else:
-            text = render(made)
+            text = for_output(render(made))
     except (CollectError, ReportError) as error:
         return _refused(error)
     return _print(text)
@@ -93,7 +108,7 @@ def run_report(
 
 def run_candidates(
     *,
-    checkout: str,
+    checkout: str | None,
     repo: str | None,
     branch: str | None,
     offline: bool,
@@ -101,10 +116,13 @@ def run_candidates(
     environ: Mapping[str, str],
 ) -> int:
     """Prints one `poisson-repairs.candidate/1` line per pair, or nothing when there is none. When
-    standard output is a terminal it prints each pair for a person instead, with both titles."""
+    standard output is a terminal it prints each pair for a person instead, with both titles and
+    the command that records it: the same branch and checkout, when they were given. Without a
+    checkout the current folder is read."""
+    folder = "." if checkout is None else checkout
     try:
         inputs = read(
-            checkout,
+            folder,
             repo=repo,
             branch=branch,
             github=_access(offline=offline, token_env=token_env, environ=environ),
@@ -112,8 +130,9 @@ def run_candidates(
         )
         found = candidates(inputs)
         if sys.stdout.isatty():
-            named = titles(checkout, [i for one in found for i in (one.repairing, one.repaired)])
-            text = _for_terminal(to_text(found, named))
+            named = titles(folder, [i for one in found for i in (one.repairing, one.repaired)])
+            ending = options(branch=branch, checkout=checkout)
+            text = _for_terminal(to_text(found, named, ending=ending))
         else:
             text = "".join(to_line(candidate) + "\n" for candidate in found)
     except (CollectError, ReportError) as error:
@@ -127,4 +146,5 @@ def run_confirm(*, checkout: str, branch: str | None, repairing: str, repaired: 
         written = confirm(checkout, branch=branch, repairing=repairing, repaired=repaired)
     except (CollectError, ReportError) as error:
         return _refused(error)
-    return _print((RECORDED if written else ALREADY) + "\n")
+    say_done((RECORDED if written else ALREADY) + "\n")
+    return 0

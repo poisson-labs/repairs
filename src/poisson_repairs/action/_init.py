@@ -4,14 +4,15 @@ nothing. It reads nothing of GitHub and runs no git subcommand but `rev-parse` a
 
 from __future__ import annotations
 
+import contextlib
 import os
-import shutil
 import tempfile
 
 from poisson_repairs.collect._git import Git
 from poisson_repairs.collect._history import current_branch
 
 from ._records import (
+    BRANCH_BESIDE_RESULTS,
     BRANCH_DETACHED,
     BRANCH_IS_RESULTS,
     BRANCH_RULE,
@@ -35,9 +36,10 @@ def init(checkout: str | os.PathLike[str], *, branch: str | None) -> Inited:
     """Write `.github/workflows/poisson-repairs.yml` (`workflow_text` for the branch) and
     `.poisson/repairs.toml` (a template in which every line is a comment) at the top of the
     working tree `checkout` is in. `branch` is the branch to measure, or None for the one checked
-    out. The branch the results are kept on is refused (`branch`). A workflow already there with
-    the same bytes is left; one with other bytes is refused (`exists`) and nothing is written. A
-    settings file already there is never changed."""
+    out. The branch the results are kept on is refused, and so is one whose name starts with that
+    name and a slash (`branch`). A workflow already there with the same bytes is left; one with
+    other bytes is refused (`exists`) and nothing is written. A settings file already there is
+    never changed."""
     return write_both(checkout, branch=branch)[0]
 
 
@@ -67,8 +69,12 @@ def write_both(checkout: str | os.PathLike[str], *, branch: str | None) -> tuple
         raise AppendError(BRANCH_RULE, reason="branch")
     # The workflow appends to the default results branch, and `append` refuses a measured
     # branch that is its own target: such a workflow would fail on every push.
-    if name == DEFAULT_TO.removeprefix("branch:"):
+    results = DEFAULT_TO.removeprefix("branch:")
+    if name == results:
         raise AppendError(BRANCH_IS_RESULTS, reason="branch")
+    # Nor can git hold both branches: one name would be a file and a folder at once.
+    if name.startswith(results + "/"):
+        raise AppendError(BRANCH_BESIDE_RESULTS, reason="branch")
 
     text = workflow_text(name).encode("ascii")
     workflow = os.path.join(top, *WORKFLOW_PATH.split("/"))
@@ -89,28 +95,44 @@ def write_both(checkout: str | os.PathLike[str], *, branch: str | None) -> tuple
     write_config = not os.path.lexists(config)
 
     made: list[str] = []
-    written: list[str] = []
+    written: list[tuple[str, os.stat_result]] = []
     try:
         if write_workflow:
-            _write_new(workflow, text, top=top, made=made)
-            written.append(workflow)
+            _write_new(workflow, text, top=top, made=made, written=written)
         if write_config:
-            _write_new(config, CONFIG_TEXT.encode("ascii"), top=top, made=made)
-            written.append(config)
-    except OSError:
-        for path in written:
-            try:
-                os.unlink(path)
-            except OSError:
-                pass
-        for path in reversed(made):
-            shutil.rmtree(path, ignore_errors=True)
-        raise AppendError(INIT_OUT, reason="out") from None
+            _write_new(config, CONFIG_TEXT.encode("ascii"), top=top, made=made, written=written)
+    except BaseException as error:
+        _take_back(made, written)
+        if isinstance(error, OSError):
+            raise AppendError(INIT_OUT, reason="out") from None
+        raise
     return Inited(workflow_written=write_workflow, config_written=write_config), name
 
 
-def _write_new(path: str, data: bytes, *, top: str, made: list[str]) -> None:
-    """Write a file that is not there yet, whole, making its folders and noting each one made."""
+def _take_back(made: list[str], written: list[tuple[str, os.stat_result]]) -> None:
+    """Undo what a stopped run did, and nothing another program did meanwhile: a file goes while
+    it is still the one this run wrote, and a folder this run made goes while it is empty."""
+    for path, wrote in written:
+        with contextlib.suppress(OSError):
+            held = os.lstat(path)
+            if os.path.samestat(held, wrote) and held.st_mtime_ns == wrote.st_mtime_ns:
+                os.unlink(path)
+    for folder in reversed(made):
+        with contextlib.suppress(OSError):
+            os.rmdir(folder)
+
+
+def _write_new(
+    path: str,
+    data: bytes,
+    *,
+    top: str,
+    made: list[str],
+    written: list[tuple[str, os.stat_result]],
+) -> None:
+    """Write a file that is not there yet, whole, making its folders. Each folder made is noted in
+    `made`, and the file in `written`, just before it is there, so that a run stopped at any
+    moment knows of it."""
     folder = os.path.dirname(path)
     missing: list[str] = []
     walk = folder
@@ -118,8 +140,12 @@ def _write_new(path: str, data: bytes, *, top: str, made: list[str]) -> None:
         missing.append(walk)
         walk = os.path.dirname(walk)
     for one in reversed(missing):
-        os.mkdir(one)
         made.append(one)
+        try:
+            os.mkdir(one)
+        except OSError:
+            made.pop()  # another program made it first
+            raise
     handle, temporary = tempfile.mkstemp(prefix=".poisson-repairs-", suffix=".tmp", dir=folder)
     try:
         with os.fdopen(handle, "wb") as file:
@@ -129,8 +155,9 @@ def _write_new(path: str, data: bytes, *, top: str, made: list[str]) -> None:
         mask = os.umask(0o022)
         os.umask(mask)
         os.chmod(temporary, 0o666 & ~mask)
+        written.append((path, os.stat(temporary)))
         os.replace(temporary, path)
-    except OSError:
+    except BaseException:
         try:
             os.unlink(temporary)
         except OSError:

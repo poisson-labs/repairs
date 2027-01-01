@@ -9,6 +9,8 @@ from collections.abc import Mapping
 
 from poisson_graph.defects import to_json
 
+from poisson_repairs._saved import say_done
+
 from ._collect import collect, to_line
 from ._records import OUT, CollectError, GitHubAccess
 
@@ -38,8 +40,7 @@ def run(
         sys.stderr.write(f"poisson-repairs: {error}\n")
         sys.stderr.flush()
         return 1
-    sys.stdout.write(to_line(collected) + "\n")
-    sys.stdout.flush()
+    say_done(to_line(collected) + "\n")
     return 0
 
 
@@ -59,12 +60,14 @@ def write(out: str, data: bytes) -> None:
             os.fsync(file.fileno())
         os.chmod(temporary, 0o666 & ~_umask())
         os.replace(temporary, target)
-    except OSError:
+    except BaseException as error:
         try:
             os.unlink(temporary)
         except OSError:
             pass
-        raise CollectError(OUT, reason="out") from None
+        if isinstance(error, OSError):
+            raise CollectError(OUT, reason="out") from None
+        raise
 
 
 def _umask() -> int:

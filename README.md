@@ -256,6 +256,10 @@ tag, commit, person or token, and of a file's bad line it gives the line's numbe
 sentence of `dashboard` is the exception: when a results file holds several repos or branches, it
 lists them, so that one can be picked.
 
+Once a command has saved its file it exits 0, even when what it then prints cannot be written,
+because the reader of a pipe has gone or a disk is full. In the plain report, and in what `append`
+prints, a character the output's encoding does not have is printed as `?`.
+
 ## `report`
 
     poisson-repairs report [--checkout <dir>] [--repo <owner/name>] [--branch <name>]
@@ -563,7 +567,9 @@ At a terminal each pair is printed for a person, with the title of each side:
     5 lines rewritten, 1.0 days apart. If the later one repaired the earlier:
     poisson-repairs confirm 3f0c... 9a41...
 
-with both ids in full in the last line, which is the command to run. A title is the first line of
+with both ids in full in the last line, which is the command to run. When `candidates` was given
+`--branch` or `--checkout`, that line ends in the same options, quoted for a shell, so that it
+records the pair where it was found: run it from the same folder. A title is the first line of
 the landing's commit message, or the pull request's title when that message is the one GitHub
 writes on a merge. It is text from the repository: a control character in it, or one that turns
 text round, is printed as `?`, and a title is cut at 100 characters.
@@ -584,12 +590,14 @@ the working tree, written whole, and prints `Recorded. It is counted once
 .poisson/repairs/confirmed.jsonl is committed on the measured branch.`, or `Already recorded.`
 Until then the plain report counts it under `Waiting`.
 It reads git only and commits nothing. A pair is refused when either is not a full id, when they
-are the same, when either is not a landing of the branch, or when `<to>` is not the earlier one.
+are the same, when either is not a landing of the branch, when `<to>` is not the earlier one, or
+when the file would be larger than one mebibyte with it, which is the most any command reads.
 
 A second file, `.poisson/repairs/suggestions.jsonl`, takes lines of the same form from a person
 or their own tools. It is read from the working tree by the plain report alone, which lists each
 suggested pair that is not confirmed under `Suggested, not counted`. It changes no count and no
-byte of the result document. Both files hold ids only: a line with any other key is refused.
+byte of the result document. Both files hold ids only: a line with any other key, or with one of
+the two given twice, is refused.
 
 ## `append` and the results file
 
@@ -607,7 +615,9 @@ committed at the head.
 | `branch:<name>` | the default, `branch:poisson-repairs`: a branch of `origin` that holds `results.jsonl` and nothing else |
 | `file:<path>` | a file on disk, written whole. Nothing is committed; a later step of the caller's commits it |
 
-The default is a branch because a protected default branch refuses a push.
+The default is a branch because a protected default branch refuses a push. Runs at the same time
+are safe on macOS and Linux: two `append --to file:` runs on one file wait for each other, as two
+`confirm` runs in one checkout do, and no line is lost.
 
 **One line per head, for good.** A head gets at most one line. When the file already holds a
 line for this repo, branch and head, `append` writes nothing, reads nothing of GitHub, prints
@@ -657,7 +667,8 @@ file in this version.
 
 **A results file that cannot be read is never written to.** A file that is not UTF-8, does not
 end in a newline, or holds a line that is not a result document of this version is refused and
-left byte for byte as it was. A line of a newer schema is refused with its own sentence. An
+left byte for byte as it was. So is one with a line that gives a key twice, or that lists a link
+with a field missing or damaged. A line of a newer schema is refused with its own sentence. An
 empty file, or none, is a file with no line.
 
 **Refusals** follow the other commands: one sentence on standard error, exit 1, nothing written.
@@ -720,7 +731,8 @@ writes two files at the top of the working tree and commits nothing:
 refused). Its name must be 1 to 200 ASCII letters, digits, `.`, `_`, `-` and `/`, so it is
 written into the workflow in single quotes with nothing to escape. The results branch,
 `poisson-repairs`, is refused as the branch to measure: `append` never measures the branch it
-writes to, so that workflow would fail on every push. `init` reads nothing of
+writes to, so that workflow would fail on every push. So is a branch whose name starts with
+`poisson-repairs/`: git keeps no two such branches in one repository. `init` reads nothing of
 GitHub and runs no git command but `rev-parse` and `symbolic-ref`. It prints one line per file,
 and then the commands that draw a page of the branch's numbers once the Action has run.
 Commit both files on the measured branch to start the Action.

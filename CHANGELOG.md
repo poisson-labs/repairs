@@ -18,6 +18,52 @@ All notable changes to Poisson Repairs are written here. The format follows
   nothing of the file, and the results line and the `--json` documents are as they were.
 - With a window of one day the report, the page and `by-model`'s table said `1 days`. They now say
   `1 day`.
+- `init`, when it could not write its second file, removed each folder it had made with everything
+  in it, so a file another program had put there meanwhile was lost. It now removes the files it
+  wrote itself, and a folder it made only when the folder is empty.
+- Two runs at the same time could lose what one of them wrote: two `append --to file:` runs on one
+  results file left one line, and two `confirm` runs in one checkout left one pair. Each run now
+  waits for the other and reads the file again before it writes. This holds on macOS and Linux;
+  where the system or the file system cannot lock a folder, a run writes as before.
+- `append` and `report --results` took an earlier results line whose `new_links` held an entry with
+  a field missing or damaged, and could then list a link as new that was not. They now refuse the
+  file and name the line, as `dashboard` does. **A file refused now that was taken before:** one
+  with such an entry. Every line 0.1.0 to 0.1.3 wrote is read as before.
+- `confirm` could take the confirmed pairs file over one mebibyte, the most any command reads, and
+  every later `report`, `append` and `confirm` then refused it. It now refuses the pair that would
+  not fit and leaves the file as it was.
+- A process change was taken for a new one, and could be marked as declared in hindsight, when an
+  earlier results line wrote the same time in other digits, such as `.50` for `.5`. Times are now
+  compared as times.
+- The `confirm` command that `candidates` prints at a terminal left out the `--branch` and the
+  `--checkout` that `candidates` was given, so run as printed it was refused or looked at another
+  branch. The command now ends in the options that were given, quoted for a shell. With neither
+  given it is as it was, and so are the lines printed into a pipe or a file.
+- `append` looked up the branch and the repository twice, so a branch checked out while it ran got a
+  line in place of the one it had looked for. It now measures the ones it found at its start.
+- A line that gives one key twice was read with the last of the two. `report`, `append` and
+  `confirm` now refuse it and name the line, as `dashboard` does. **A file refused now that was
+  taken before:** a results file, a confirmed pairs file or a suggested pairs file with such a
+  line. No release of Poisson Repairs writes one.
+- `append`, `confirm`, `init`, `collect`, `dashboard`, `sessions collect` and `records collect`
+  exited 1 when they had saved their file and the line they print could not be written, for example
+  into a pipe whose reader had gone. They now exit 0.
+- `report`, and `append` after it had saved its line, stopped with `the run stopped on an unexpected
+  UnicodeEncodeError.` when the report held a character the output's encoding does not have. That
+  character is now printed as `?`, as at a terminal.
+- `append` stopped with `the run stopped on an unexpected UnicodeDecodeError.` when the head already
+  had a line and another tool had written it again with letters outside ASCII. It now says that the
+  head already has its line.
+- `init` wrote a workflow for a branch such as `poisson-repairs/trunk`, which could never push its
+  results: git keeps no `poisson-repairs` branch beside it. It now refuses such a branch.
+- Ctrl-C while `append`, `confirm`, `collect` or `init` wrote its file left a temporary file behind,
+  and `init` left the workflow without the settings file. Each now removes its temporary file, and
+  `init` what it had written and made. The exit code is still 130.
+- A results line whose format number has more than 4,300 digits stopped `report` and `append` with
+  `the run stopped on an unexpected ValueError.` It is now refused as a line of a newer version.
+- `dashboard` stopped with `the run stopped on an unexpected OverflowError.` on a whole number too
+  large for the machine's numbers. It now refuses the results line by its number, and a by-model or
+  cost document, as it does for any other value out of range.
 
 ## 0.1.3 — 2026-12-31
 

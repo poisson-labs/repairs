@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import shlex
 import unicodedata
 from collections.abc import Mapping, Sequence
 
@@ -100,9 +101,20 @@ def shown(title: str) -> str:
     return text if len(text) <= _TITLE_MAX else text[: _TITLE_MAX - 3] + "..."
 
 
-def to_text(found: Sequence[Candidate], titles: Mapping[str, str]) -> str:
+def options(*, branch: str | None, checkout: str | None) -> str:
+    """The branch and the checkout that were given, each as given, as the end of a command line:
+    quoted for a shell, and joined to its option when it would be read as an option itself."""
+    return "".join(
+        f" {name}{'=' if value.startswith('-') else ' '}{shlex.quote(value)}"
+        for name, value in (("--branch", branch), ("--checkout", checkout))
+        if value is not None
+    )
+
+
+def to_text(found: Sequence[Candidate], titles: Mapping[str, str], *, ending: str) -> str:
     """The pairs as a person reads them: the title of each side, and the command that records the
-    pair. A title is text from the repository and goes through `shown`."""
+    pair, which closes with `ending`. A title is text from the repository and goes through
+    `shown`."""
 
     def side(ident: str, pull: int | None) -> str:
         number = "" if pull is None else f" (#{pull})"
@@ -113,7 +125,7 @@ def to_text(found: Sequence[Candidate], titles: Mapping[str, str]) -> str:
         f"Earlier: {side(one.repaired, one.repaired_pr)}\n"
         f"{one.lines} {'line' if one.lines == 1 else 'lines'} rewritten, "
         f"{format(one.days, '.1f')} days apart. If the later one repaired the earlier:\n"
-        f"poisson-repairs confirm {one.repairing} {one.repaired}\n"
+        f"poisson-repairs confirm {one.repairing} {one.repaired}{ending}\n"
         for one in found
     ]
     return "\n".join([*(parts or [NO_PAIR + "\n"]), NEVER_LISTED + "\n"])

@@ -219,6 +219,11 @@ def pairs_unreadable(kind: str) -> str:
 CONFIRMED_NOT_WRITTEN = (
     "the confirmed pairs file (.poisson/repairs/confirmed.jsonl) could not be written."
 )
+CONFIRMED_TOO_LARGE = (
+    "the pair was not recorded: with it the confirmed pairs file "
+    "(.poisson/repairs/confirmed.jsonl) would be larger than one mebibyte, the most this version "
+    "reads."
+)
 
 RESULTS_UNREADABLE = "the results file could not be read."
 RESULTS_FILE = (

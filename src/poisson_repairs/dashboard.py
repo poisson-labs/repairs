@@ -16,7 +16,6 @@ import dataclasses
 import datetime as dt
 import html
 import json
-import math
 import os
 import re
 import sys
@@ -26,6 +25,7 @@ from typing import Any
 from poisson_graph.defects import BASES, CLASSES, UNRESOLVED_REASONS
 
 from poisson_repairs import _local
+from poisson_repairs._saved import say_done
 from poisson_repairs.report import WORDS
 from poisson_repairs.report._render import (
     ANY_REPAIR,
@@ -199,6 +199,9 @@ _SESSION_COUNTS = (
 _NO_NODE = "(none)"
 _BASELINE = "baseline"
 
+#: The largest number read: the largest the machine holds, since the page divides what it reads.
+_LARGEST = sys.float_info.max
+
 _ID = re.compile(r"[0-9a-f]{40}")
 _PART = r"[A-Za-z0-9_.-]+"
 _SLUG = re.compile(rf"{_PART}/{_PART}")
@@ -312,13 +315,13 @@ def _of(holder: Document, key: str) -> Any:
 
 
 def _whole(value: Any, *, least: int = 0, most: int | None = None) -> int:
-    if type(value) is not int or value < least or (most is not None and value > most):
+    if type(value) is not int or not least <= value <= (_LARGEST if most is None else most):
         raise _Bad
     return value
 
 
 def _number(value: Any, *, least: float | None = None, most: float | None = None) -> float:
-    if type(value) not in (int, float) or not math.isfinite(value):
+    if type(value) not in (int, float) or not -_LARGEST <= value <= _LARGEST:
         raise _Bad
     if (least is not None and value < least) or (most is not None and value > most):
         raise _Bad
@@ -971,7 +974,7 @@ def run(
         sys.stderr.write(f"{_local.PROG}: {refusal}\n")
         sys.stderr.flush()
         return 1
-    _local.say(
+    say_done(
         (_WROTE_PRIVATE if written.private else _WROTE).format(lines=_results_lines(written.lines))
     )
     return 0
@@ -989,7 +992,7 @@ def _esc(text: object) -> str:
 
 
 def _points(x: float) -> str:
-    return format(100 * x, ".1f") + " points"
+    return format(100 * float(x), ".1f") + " points"
 
 
 def _p(p: float) -> str:

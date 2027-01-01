@@ -16,6 +16,7 @@ import os
 import tempfile
 from dataclasses import dataclass
 
+from poisson_repairs._saved import one_writer
 from poisson_repairs.collect import CollectError, GitHubAccess
 from poisson_repairs.collect._collect import api_url_is_valid
 from poisson_repairs.collect._git import READ_ONLY, Git
@@ -38,7 +39,7 @@ from poisson_repairs.collect._records import (
     is_name,
     is_slug,
 )
-from poisson_repairs.report import Report, ReportError, report
+from poisson_repairs.report import Inputs, Report, ReportError, report
 from poisson_repairs.report._gather import read
 from poisson_repairs.report._records import EMPTY, RESULTS_UNREADABLE
 from poisson_repairs.report._report import _earlier_lines
@@ -186,9 +187,7 @@ def run(
         head = resolve_branch(git, name)
         if head is None:
             raise ReportError(EMPTY, reason="empty")
-        return _Run(git, folder, target, slug=slug, name=name, head=head).go(
-            repo=repo, branch=branch, github=github
-        )
+        return _Run(git, folder, target, slug=slug, name=name, head=head).go(github)
 
 
 class _Run:
@@ -204,32 +203,32 @@ class _Run:
         self.name = name
         self.head = head
 
-    def go(
-        self, *, repo: str | None, branch: str | None, github: GitHubAccess
-    ) -> tuple[Appended, Report | None]:
+    def go(self, github: GitHubAccess) -> tuple[Appended, Report | None]:
         held = self.read()
         found = self.line_for(held.data, self.head)
         if found is not None:
             return Appended(head=self.head, written=False, line=found), None
 
+        # The repo and the branch are the ones found above, whatever is checked out by now.
         # GitHub is read once; a retry computes the line again against the file as it then is.
         try:
-            inputs = read(self.folder, repo=repo, branch=branch, github=github, suggestions=False)
+            inputs = read(
+                self.folder, repo=self.slug, branch=self.name, github=github, suggestions=False
+            )
         except NotShown as error:
             sentence = github_access(error.status, token=error.token, offline=False)
             raise CollectError(sentence, reason=error.reason) from None
         head = inputs.collected.document.head
         if head is None:
             raise ReportError(EMPTY, reason="empty")
+        if self.target.kind == "file":
+            return self.write_file(inputs, head)
         for attempt in range(1, _PUSHES + 1):
             found = self.line_for(held.data, head)
             if found is not None:
                 return Appended(head=head, written=False, line=found), None
             made = report(inputs, inferred=False, earlier=held.data)
             data = held.data + made.line.encode("ascii") + b"\n"
-            if self.target.kind == "file":
-                _write(self.target.name, data)
-                return Appended(head=head, written=True, line=made.line), made
             commit = self.commit(data, parent=held.tip, line=made.line, head=head)
             if self.push(commit):
                 return Appended(head=head, written=True, line=made.line), made
@@ -240,6 +239,18 @@ class _Run:
                 raise AppendError(PUSH, reason="push")
             held = self.read()
         raise AssertionError("unreachable")  # pragma: no cover
+
+    def write_file(self, inputs: Inputs, head: str) -> tuple[Appended, Report | None]:
+        """Add the line to a file on disk. No other run writes the file between the read here and
+        the rename, so the line goes after every line another run added while GitHub was read."""
+        with one_writer(os.path.dirname(os.path.abspath(self.target.name))):
+            held = self.read()
+            found = self.line_for(held.data, head)
+            if found is not None:
+                return Appended(head=head, written=False, line=found), None
+            made = report(inputs, inferred=False, earlier=held.data)
+            _write(self.target.name, held.data + made.line.encode("ascii") + b"\n")
+            return Appended(head=head, written=True, line=made.line), made
 
     # --- reading the file ------------------------------------------------------------------------
 
@@ -262,7 +273,7 @@ class _Run:
                 and value["branch"] == self.name
                 and value["head"] == head
             ):
-                return row.decode("ascii")
+                return row.decode("utf-8")
         return None
 
     def remote_tip(self) -> str | None:
@@ -407,9 +418,11 @@ def _write(path: str, data: bytes) -> None:
         os.umask(mask)
         os.chmod(temporary, 0o666 & ~mask)
         os.replace(temporary, target)
-    except OSError:
+    except BaseException as error:
         try:
             os.unlink(temporary)
         except OSError:
             pass
-        raise AppendError(OUT_WRITE, reason="out") from None
+        if isinstance(error, OSError):
+            raise AppendError(OUT_WRITE, reason="out") from None
+        raise

@@ -155,9 +155,18 @@ def load_pairs(text: str | bytes | None, *, kind: str) -> tuple[tuple[str, str],
     return tuple(pairs)
 
 
+def once(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
+    """A JSON object as a dict, for `json.loads`. One that gives a key twice is no value: which
+    of the two counts would depend on the reader."""
+    made = dict(pairs)
+    if len(made) != len(pairs):
+        raise ValueError("a key is given twice")
+    return made
+
+
 def _pair(row: str) -> tuple[str, str] | None:
     try:
-        value = json.loads(row)
+        value = json.loads(row, object_pairs_hook=once)
     except (ValueError, RecursionError):
         return None
     if not isinstance(value, dict) or sorted(value) != ["from", "to"]:

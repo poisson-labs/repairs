@@ -8,6 +8,7 @@ import stat
 import tempfile
 from collections.abc import Iterable
 
+from poisson_repairs._saved import one_writer
 from poisson_repairs.collect import Collected, CollectError, GitHubAccess, collect
 from poisson_repairs.collect._git import Git
 from poisson_repairs.collect._history import (
@@ -30,6 +31,7 @@ from ._files import PAIRS_MAX, load_pairs, load_settings
 from ._records import (
     CONFIRMED_FILE,
     CONFIRMED_NOT_WRITTEN,
+    CONFIRMED_TOO_LARGE,
     NO_WORKING_TREE,
     PAIR_EQUAL,
     PAIR_NOT_IDS,
@@ -182,7 +184,22 @@ def confirm(
     if (repairing, repaired) in load_pairs(held, kind="confirmed"):
         return False
     line = json.dumps({"from": repairing, "to": repaired}, ensure_ascii=True) + "\n"
-    _write(_path(top, CONFIRMED_FILE), (held or b"") + line.encode("ascii"))
+    target = _path(top, CONFIRMED_FILE)
+    folder = os.path.dirname(target)
+    try:
+        os.makedirs(folder, exist_ok=True)
+    except OSError:
+        raise ReportError(CONFIRMED_NOT_WRITTEN, reason="confirmed") from None
+    # No other run writes the file between this read and the rename, so the pair goes after
+    # every pair another run recorded meanwhile.
+    with one_writer(folder):
+        held = _file(top, CONFIRMED_FILE, kind="confirmed")
+        if (repairing, repaired) in load_pairs(held, kind="confirmed"):
+            return False
+        data = (held or b"") + line.encode("ascii")
+        if len(data) > PAIRS_MAX:
+            raise ReportError(CONFIRMED_TOO_LARGE, reason="confirmed")
+        _write(target, data)
     return True
 
 
@@ -231,11 +248,9 @@ def _file(top: str, name: str, *, kind: str) -> bytes | None:
 
 def _write(target: str, data: bytes) -> None:
     """Write `data` to `target` whole: to a temporary file in the same folder, renamed over the
-    target, making the folder when it is missing. A failure leaves the earlier file, or none,
-    and no temporary file."""
+    target. A failure leaves the earlier file, or none, and no temporary file."""
     folder = os.path.dirname(target)
     try:
-        os.makedirs(folder, exist_ok=True)
         handle, temporary = tempfile.mkstemp(prefix=".poisson-repairs-", suffix=".tmp", dir=folder)
     except OSError:
         raise ReportError(CONFIRMED_NOT_WRITTEN, reason="confirmed") from None
@@ -248,9 +263,11 @@ def _write(target: str, data: bytes) -> None:
         os.umask(mask)
         os.chmod(temporary, 0o666 & ~mask)
         os.replace(temporary, target)
-    except OSError:
+    except BaseException as error:
         try:
             os.unlink(temporary)
         except OSError:
             pass
-        raise ReportError(CONFIRMED_NOT_WRITTEN, reason="confirmed") from None
+        if isinstance(error, OSError):
+            raise ReportError(CONFIRMED_NOT_WRITTEN, reason="confirmed") from None
+        raise

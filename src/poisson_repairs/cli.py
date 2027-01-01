@@ -138,10 +138,10 @@ def _local(command: argparse.ArgumentParser) -> None:
     )
 
 
-def _checkout(command: argparse.ArgumentParser) -> None:
+def _checkout(command: argparse.ArgumentParser, *, default: str | None = ".") -> None:
     command.add_argument(
         "--checkout",
-        default=".",
+        default=default,
         metavar="<dir>",
         help="a folder inside the repository (default: the current folder)",
     )
@@ -209,7 +209,8 @@ def _parser() -> argparse.ArgumentParser:
     candidates = commands.add_parser(
         "candidates", help="print pairs worth a look", description=CANDIDATES_DESCRIPTION
     )
-    _checkout(candidates)
+    # None tells a folder that was given from the default: a given one is in the command printed.
+    _checkout(candidates, default=None)
     _measured(candidates)
 
     confirm = commands.add_parser(

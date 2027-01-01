@@ -28,9 +28,9 @@ from ._local import (
     default_path,
     dumps,
     guarded,
-    say,
     write_whole,
 )
+from ._saved import say_done
 
 #: The fields read, in the order a line's counts are printed. No other field is read.
 FIELDS = (
@@ -233,5 +233,5 @@ def _run(source: str, out: str | None) -> int:
     for name, count in counts.items():
         if count:
             text += f"{name}: unreadable in {count}\n"
-    say(text)
+    say_done(text)
     return 0

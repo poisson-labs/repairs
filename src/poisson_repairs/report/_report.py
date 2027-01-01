@@ -13,13 +13,15 @@ import datetime as dt
 import functools
 import json
 import re
+import sys
 from typing import Any
 
 from poisson_graph import defects as d
 
 from poisson_repairs import __version__
-from poisson_repairs.collect._records import is_id, near_miss_pulls
+from poisson_repairs.collect._records import is_id, is_name, near_miss_pulls
 
+from ._files import once
 from ._records import (
     BASELINE,
     EMPTY,
@@ -41,6 +43,7 @@ from ._records import (
 OWN_FAMILIES = ("labeled", "revert", "confirmed")
 
 _SCHEMA = re.compile(r"poisson-repairs\.result/([1-9][0-9]*)")
+_LINK_KEYS = {"from", "to", "from_pr", "to_pr", "basis", "class", "days", "escape"}
 _TIME = re.compile(r"\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d{1,6})?Z")
 
 Document = dict[str, Any]
@@ -213,7 +216,7 @@ class _Build:
             return None, None
         for line in self.before:
             for held in line["comparisons"] or ():
-                if held["after"] == row["after"] and held["at"] == row["at"]:
+                if held["after"] == row["after"] and _time(held["at"]) == at:
                     return line["as_of"], _time(line["as_of"]) > at
         return time_text(self.as_of), self.as_of > at
 
@@ -451,11 +454,8 @@ def _is_result(value: object) -> bool:
     links = value.get("new_links")
     if not isinstance(links, list):
         return False
-    for link in links:
-        if not isinstance(link, dict):
-            return False
-        if not all(isinstance(link.get(key), str) for key in ("from", "to", "basis")):
-            return False
+    if not all(_is_link(link) for link in links):
+        return False
     if "comparisons" not in value:
         return False
     comparisons = value["comparisons"]
@@ -469,6 +469,28 @@ def _is_result(value: object) -> bool:
         if not _is_time(held.get("at")):
             return False
     return True
+
+
+def _is_link(value: object) -> bool:
+    """An entry of `new_links` with every field there and in the form the document gives it, as
+    the dashboard holds it. A field that is not would make a link look new, or not new, wrongly."""
+    if not isinstance(value, dict) or not _LINK_KEYS <= value.keys():
+        return False
+    pulls = (value["from_pr"], value["to_pr"])
+    days, escape = value["days"], value["escape"]
+    return (
+        is_id(value["from"])
+        and is_id(value["to"])
+        and all(
+            pull is None or (type(pull) is int and 1 <= pull <= sys.float_info.max)
+            for pull in pulls
+        )
+        and value["basis"] in d.BASES
+        and value["class"] in d.CLASSES
+        and type(days) in (int, float)
+        and 0 <= days <= sys.float_info.max
+        and (escape is None or is_name(escape))
+    )
 
 
 def _earlier_lines(
@@ -493,12 +515,12 @@ def _earlier_lines(
     values: list[Any] = []
     for row in rows:
         try:
-            value = json.loads(row)
+            value = json.loads(row, object_pairs_hook=once)
         except (ValueError, RecursionError):
             value = None
         if isinstance(value, dict) and isinstance(value.get("schema"), str):
             found = _SCHEMA.fullmatch(value["schema"])
-            if found is not None and int(found.group(1)) > 1:
+            if found is not None and found.group(1) != "1":
                 raise ReportError(NEWER_RESULTS, reason="newer_results")
         values.append(value)
     if not ended:
