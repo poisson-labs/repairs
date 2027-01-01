@@ -51,6 +51,9 @@ All notable changes to Poisson Repairs are written here. The format follows
 - `report`, and `append` after it had saved its line, stopped with `the run stopped on an unexpected
   UnicodeEncodeError.` when the report held a character the output's encoding does not have. That
   character is now printed as `?`, as at a terminal.
+- `append` stopped with `the run stopped on an unexpected UnicodeDecodeError.` when the head already
+  had a line and another tool had written it again with letters outside ASCII. It now says that the
+  head already has its line.
 
 ## 0.1.3 — 2026-12-31
 

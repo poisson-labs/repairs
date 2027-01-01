@@ -273,7 +273,7 @@ class _Run:
                 and value["branch"] == self.name
                 and value["head"] == head
             ):
-                return row.decode("ascii")
+                return row.decode("utf-8")
         return None
 
     def remote_tip(self) -> str | None:
