@@ -6,6 +6,13 @@ All notable changes to Poisson Repairs are written here. The format follows
 
 ## Unreleased
 
+### Fixed
+
+- `dashboard` asked for `--repo` and `--branch` when the results file held one repository with more
+  than one branch, where `--branch` alone is enough. It now says `The results file holds more than
+  one branch; pass --branch.` and lists what the file holds. A file of more than one repository is
+  refused in the same words as before.
+
 ## 0.1.3 — 2026-12-31
 
 Tested with: poisson-graph 0.2.7, poisson-prove 0.7.6, Python 3.11–3.14, git 2.24.0, 2.39.5 and

@@ -48,6 +48,7 @@ EMPTY = "The results file has no line for this repo and branch."
 NO_DAY = "No change has gone a whole day without a repair yet, so there is no share."
 EMPTY_FILE = "The results file is empty: fetch the results branch and write the file from it again."
 SEVERAL = "The results file holds more than one repo or branch; pass --repo and --branch. It holds: {pairs}."
+BRANCHES = "The results file holds more than one branch; pass --branch. It holds: {pairs}."
 SERIES = "--repo must be owner/name and --branch a branch name."
 KIND = {
     "--from": "The file given to --from is not a results file.",

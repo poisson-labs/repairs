@@ -147,7 +147,8 @@ REFUSALS: dict[str, tuple[str, Callable[[Path], db.Files], Callable[[db.Files], 
     "newer_results": ("newer_results", lambda root: db.Files(root, [db.line(0), db.line(1), db.line(2, schema="poisson-repairs.result/2")]), lambda made: [], db.NEWER_LINE.format(n=3)),
     "empty: no byte": ("empty", lambda root: db.Files(root, b""), lambda made: [], db.EMPTY_FILE),
     "empty: no line of the series asked for": ("empty", lambda root: db.Files(root), lambda made: ["--repo", "acme/store", "--branch", "main"], db.EMPTY),
-    "several": ("several", lambda root: db.Files(root, [db.line(0), db.line(1, branch="develop")]), lambda made: [], db.SEVERAL.format(pairs="acme/shop develop, acme/shop main")),
+    "several": ("several", lambda root: db.Files(root, [db.line(0), db.line(1, branch="develop")]), lambda made: [], db.BRANCHES.format(pairs="acme/shop develop, acme/shop main")),
+    "several: two repos": ("several", lambda root: db.Files(root, [db.line(0), db.line(1, repo="acme/store", branch="develop")]), lambda made: [], db.SEVERAL.format(pairs="acme/shop main, acme/store develop")),
     "series: a repo that is no slug": ("series", lambda root: db.Files(root), lambda made: ["--repo", "shop", "--branch", "main"], db.SERIES),
     "series: a branch of two words": ("series", lambda root: db.Files(root), lambda made: ["--repo", "acme/shop", "--branch", "two words"], db.SERIES),
     "kind: a by-model document as the results file": ("kind", lambda root: db.Files(root, db.blob(db.by_model())), lambda made: [], db.KIND["--from"]),
@@ -228,7 +229,7 @@ def test_c8_125_a_run_with_two_faults_has_the_answer_of_the_first_check(tmp_path
     assert said(made, "--out", checkout_by_hand(made), "--repo", "shop", "--branch", "main") == f"poisson-repairs: {db.CHECKOUT}\n"
     # The results file's own faults before the private documents'; --private before --cost.
     made = db.Files(tmp_path / "b", [db.line(0), db.line(1, branch="develop")], by_model=b"junk\n", cost=b"junk\n")
-    assert said(made) == f"poisson-repairs: {db.SEVERAL.format(pairs='acme/shop develop, acme/shop main')}\n"
+    assert said(made) == f"poisson-repairs: {db.BRANCHES.format(pairs='acme/shop develop, acme/shop main')}\n"
     assert said(made, "--repo", "acme/shop", "--branch", "main") == f"poisson-repairs: {db.PRIVATE.format(option='--private')}\n"
     # A private document's faults before the write's.
     made = db.Files(tmp_path / "c", cost=db.cost(repo="store"))

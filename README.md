@@ -1139,7 +1139,8 @@ and branches to pick from.
 | the file is not a results file | a landings document, a by-model or cost document, or a line of another command given to `--from` |
 | the results file is empty | a file of no bytes, as `git show` leaves when the results branch was not fetched |
 | no line for this repo and branch | a `--branch`, or a `--repo` and `--branch`, the file does not hold |
-| more than one repo or branch | the file holds several and none was picked, or two of its repos have the `--branch` given. The sentence lists every repo and branch the file holds |
+| more than one repo or branch | the file holds more than one repo and none was picked, or two of its repos have the `--branch` given. The sentence lists every repo and branch the file holds |
+| more than one branch | the file holds one repo with more than one branch and no `--branch` was given, which is the one option needed. The sentence lists the same |
 | a private document cannot be read, is of another kind, is newer, or is for another repo or branch | `--private` and `--cost`, each at most 16 MiB. A by-model document must name the same repo and branch; a cost document, which holds no branch, the same repo. Both name the repo without its owner, so two repos of one name under two owners are not told apart |
 | a private page inside a git checkout | below |
 | the page could not be written | the folder of `--out` is missing or not writable, or `--out` is a folder; and `--out` naming one of the inputs |

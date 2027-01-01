@@ -102,6 +102,7 @@ _SEVERAL = (
     "The results file holds more than one repo or branch; pass --repo and --branch. "
     "It holds: {pairs}."
 )
+_SEVERAL_BRANCHES = "The results file holds more than one branch; pass --branch. It holds: {pairs}."
 _SERIES = "--repo must be owner/name and --branch a branch name."
 _KIND = {
     "--from": "The file given to --from is not a results file.",
@@ -770,7 +771,10 @@ def load_results(text: str | bytes, *, repo: str | None, branch: str | None) -> 
         # Every pair the file holds, in text order, each slug as its latest line writes it.
         held = {_pair(line): f"{line['repo']} {line['branch']}" for line in lines}
         pairs = ", ".join(held[pair] for pair in sorted(held))
-        raise _refuse("several", _SEVERAL.format(pairs=pairs))
+        # Where the whole file is of one repo, a branch alone names a series of it.
+        one_repo = len({slug for slug, _ in held}) == 1
+        sentence = _SEVERAL_BRANCHES if one_repo else _SEVERAL
+        raise _refuse("several", sentence.format(pairs=pairs))
     return Results(repo=series[-1]["repo"], branch=series[-1]["branch"], lines=tuple(series))
 
 
