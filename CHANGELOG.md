@@ -35,6 +35,10 @@ All notable changes to Poisson Repairs are written here. The format follows
 - A process change was taken for a new one, and could be marked as declared in hindsight, when an
   earlier results line wrote the same time in other digits, such as `.50` for `.5`. Times are now
   compared as times.
+- The `confirm` command that `candidates` prints at a terminal left out the `--branch` and the
+  `--checkout` that `candidates` was given, so run as printed it was refused or looked at another
+  branch. The command now ends in the options that were given, quoted for a shell. With neither
+  given it is as it was, and so are the lines printed into a pipe or a file.
 
 ## 0.1.3 — 2026-12-31
 

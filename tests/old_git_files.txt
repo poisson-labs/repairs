@@ -8,6 +8,7 @@ tests/test_c8_as_of.py
 tests/test_c8_bare.py
 tests/test_c8_by_model_table.py
 tests/test_c8_candidates.py
+tests/test_c8_candidates_command_whole.py
 tests/test_c8_candidates_terminal.py
 tests/test_c8_command.py
 tests/test_c8_confirm.py

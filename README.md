@@ -563,7 +563,9 @@ At a terminal each pair is printed for a person, with the title of each side:
     5 lines rewritten, 1.0 days apart. If the later one repaired the earlier:
     poisson-repairs confirm 3f0c... 9a41...
 
-with both ids in full in the last line, which is the command to run. A title is the first line of
+with both ids in full in the last line, which is the command to run. When `candidates` was given
+`--branch` or `--checkout`, that line ends in the same options, quoted for a shell, so that it
+records the pair where it was found: run it from the same folder. A title is the first line of
 the landing's commit message, or the pull request's title when that message is the one GitHub
 writes on a merge. It is text from the repository: a control character in it, or one that turns
 text round, is printed as `?`, and a title is cut at 100 characters.

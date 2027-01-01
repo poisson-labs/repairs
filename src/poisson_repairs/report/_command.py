@@ -8,7 +8,7 @@ from collections.abc import Mapping
 from poisson_repairs.collect import CollectError, GitHubAccess
 from poisson_repairs.collect._command import DEFAULT_API_URL
 
-from ._candidates import candidates, to_line, to_text
+from ._candidates import candidates, options, to_line, to_text
 from ._gather import confirm, read, titles
 from ._records import RESULTS_UNREADABLE, ReportError
 from ._render import render, render_titled
@@ -93,7 +93,7 @@ def run_report(
 
 def run_candidates(
     *,
-    checkout: str,
+    checkout: str | None,
     repo: str | None,
     branch: str | None,
     offline: bool,
@@ -101,10 +101,13 @@ def run_candidates(
     environ: Mapping[str, str],
 ) -> int:
     """Prints one `poisson-repairs.candidate/1` line per pair, or nothing when there is none. When
-    standard output is a terminal it prints each pair for a person instead, with both titles."""
+    standard output is a terminal it prints each pair for a person instead, with both titles and
+    the command that records it: the same branch and checkout, when they were given. Without a
+    checkout the current folder is read."""
+    folder = "." if checkout is None else checkout
     try:
         inputs = read(
-            checkout,
+            folder,
             repo=repo,
             branch=branch,
             github=_access(offline=offline, token_env=token_env, environ=environ),
@@ -112,8 +115,9 @@ def run_candidates(
         )
         found = candidates(inputs)
         if sys.stdout.isatty():
-            named = titles(checkout, [i for one in found for i in (one.repairing, one.repaired)])
-            text = _for_terminal(to_text(found, named))
+            named = titles(folder, [i for one in found for i in (one.repairing, one.repaired)])
+            ending = options(branch=branch, checkout=checkout)
+            text = _for_terminal(to_text(found, named, ending=ending))
         else:
             text = "".join(to_line(candidate) + "\n" for candidate in found)
     except (CollectError, ReportError) as error:
