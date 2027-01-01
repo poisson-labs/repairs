@@ -14,6 +14,10 @@ from test_c8_nodes import BROKEN, SETUP, build
 hub = a.hub  # the stand-in GitHub, as a fixture
 
 HEADING = "By part of the system"
+NOT_LOADED = (
+    "poisson.toml at the measured commit does not load, so there are no rates by part. To see what is wrong with it, run "
+    "poisson-graph downstream --working-tree in its folder."
+)
 README = Path(__file__).resolve().parent.parent / "README.md"
 
 #: Two parts in other repos and one in none.
@@ -52,7 +56,8 @@ def test_c8_168_a_file_that_says_nothing_of_a_part_says_nothing_here(tmp_path: P
     empty = '[system]\nname = "shop"\n'
     for number, setup in enumerate((None, BROKEN, empty)):
         repo, _ = build(tmp_path / str(number), setup=setup)
-        assert said(repo, "acme/box") is None, setup
+        # A file that does not load has its own line, and nothing about a part.
+        assert said(repo, "acme/box") == ([NOT_LOADED] if setup is BROKEN else None), setup
 
 
 def test_c8_168_parts_that_name_no_repo(tmp_path: Path) -> None:

@@ -9,7 +9,7 @@ from typing import Any
 
 from poisson_graph.defects import CLASSES
 
-from poisson_repairs.collect._records import near_miss_pulls, other_repos
+from poisson_repairs.collect._records import near_miss_pulls, other_repos, setup_not_loaded
 
 from ._candidates import shown
 from ._records import TOO_SMALL, Report, waiting
@@ -72,6 +72,11 @@ WAITING = (
 NO_PART_HERE = "poisson.toml has no part in a repo named {repo}. "
 OTHER_REPOS = "The repos its parts name: {named}."
 NO_REPO_NAMED = "None of its parts names a repo."
+# It holds nothing of the file: an Action prints the report into a public log.
+SETUP_NOT_LOADED = (
+    "poisson.toml at the measured commit does not load, so there are no rates by part. To see "
+    "what is wrong with it, run poisson-graph downstream --working-tree in its folder."
+)
 
 # The one count over Repairs lines, reverts and confirmed pairs. `{days}` is the window with its
 # noun, and `{changes}` the matured landings with theirs: `1 day`, `230 changes`.
@@ -403,6 +408,8 @@ class _Page:
         heading = "By part of the system"
         groups = self.doc["by_node"]
         if groups is None:
+            if setup_not_loaded(self.report.inputs.collected):
+                return [heading, SETUP_NOT_LOADED]
             elsewhere = other_repos(self.report.inputs.collected)
             if elsewhere is None:
                 return []

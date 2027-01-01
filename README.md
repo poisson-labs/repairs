@@ -161,7 +161,9 @@ tags (`v1.2.3` by default) are kept with the landing each one holds.
 
 `poisson.toml` is Poisson Graph's setup file. A part's `repo` there has to be what follows the
 slash of `owner/name`, in lower case. When the file has parts and none of them is in the measured
-repo, `report` says which name it looked for and which names the file has.
+repo, `report` says which name it looked for and which names the file has. When the file at the
+measured commit does not load, `report` says that too, and names the command that tells what is
+wrong with it.
 
 A path is checked against `ignore`, then `tests_ci`, then `docs`; one that matches none is
 product. By default nothing is ignored, `tests_ci` is `tests/**`, `test/**`, `**/test_*.py`,
@@ -391,7 +393,7 @@ The blocks, in order. One marked "when" is left out otherwise.
 | `Share repaired by day` | the labeled curve at days 7 and 14 and at the window, each only once a landing has been on the branch that long; on a branch younger than 7 days, the one day the curve reaches; a sentence in its place until a landing has gone a whole day without a repair |
 | `Periods` | when a process change is declared: each period's rate, and each comparison |
 | `By class` | the labeled, revert and confirmed rates of product, tests and CI, and docs |
-| `By part of the system` | when a landing belongs to a part named in `poisson.toml`: the same per part. When the file has parts and none is in this repo: one line that says so |
+| `By part of the system` | when a landing belongs to a part named in `poisson.toml`: the same per part. When the file has parts and none is in this repo, or the file does not load: one line that says so |
 | `Suggested, not counted` | when the working tree has suggested pairs that are not confirmed |
 | `Limits` | three sentences, every time |
 
@@ -433,6 +435,10 @@ These sentences are fixed text, with the window's own number:
   that the head's does not.
 - `poisson.toml has no part in a repo named shop. The repos its parts name: harbor, prices.` under
   `By part of the system`, or `None of its parts names a repo.` as its second half.
+- `poisson.toml at the measured commit does not load, so there are no rates by part. To see what is
+  wrong with it, run poisson-graph downstream --working-tree in its folder.` under the same
+  heading. That command reads the working tree and `report` reads the commit, so a file that is
+  mended and not committed still gives this line.
 - `No interval is given for this curve.`, or in place of the curve, `No change has gone
   a whole day without a repair yet, so there is no share.`, while every landing is less than a day
   old or was repaired within its first day.

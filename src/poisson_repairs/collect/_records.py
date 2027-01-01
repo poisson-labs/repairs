@@ -139,6 +139,19 @@ def other_repos(collected: Collected) -> tuple[str, tuple[str, ...]] | None:
     return found
 
 
+def keep_setup_not_loaded(collected: Collected) -> None:
+    """Keep beside the record that the head has a `poisson.toml` which does not load, for the plain
+    report. It is no field of it, and nothing of the file is kept."""
+    object.__setattr__(collected, "_setup_not_loaded", True)
+
+
+def setup_not_loaded(collected: Collected) -> bool:
+    """Whether the head's `poisson.toml` does not load: False when there is none, when it loads, and
+    for a record built by hand."""
+    found: bool = getattr(collected, "_setup_not_loaded", False)
+    return found
+
+
 # --- the sentences ------------------------------------------------------------------------------
 #
 # Each is fixed text. The only parts that vary are a three-digit HTTP status and counts, and

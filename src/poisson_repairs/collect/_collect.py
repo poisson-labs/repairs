@@ -37,6 +37,7 @@ from ._records import (
     is_slug,
     keep_near_miss_pulls,
     keep_other_repos,
+    keep_setup_not_loaded,
 )
 
 SETTINGS_FILE = ".poisson/repairs.toml"
@@ -166,6 +167,8 @@ def collect(
     elsewhere = nodes.elsewhere() if nodes is not None else None
     if elsewhere is not None:
         keep_other_repos(collected, short, elsewhere)
+    if setup is not None and nodes is None:
+        keep_setup_not_loaded(collected)
     return collected
 
 
