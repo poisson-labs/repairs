@@ -607,7 +607,9 @@ committed at the head.
 | `branch:<name>` | the default, `branch:poisson-repairs`: a branch of `origin` that holds `results.jsonl` and nothing else |
 | `file:<path>` | a file on disk, written whole. Nothing is committed; a later step of the caller's commits it |
 
-The default is a branch because a protected default branch refuses a push.
+The default is a branch because a protected default branch refuses a push. Runs at the same time
+are safe on macOS and Linux: two `append --to file:` runs on one file wait for each other, as two
+`confirm` runs in one checkout do, and no line is lost.
 
 **One line per head, for good.** A head gets at most one line. When the file already holds a
 line for this repo, branch and head, `append` writes nothing, reads nothing of GitHub, prints

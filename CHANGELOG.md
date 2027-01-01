@@ -21,6 +21,10 @@ All notable changes to Poisson Repairs are written here. The format follows
 - `init`, when it could not write its second file, removed each folder it had made with everything
   in it, so a file another program had put there meanwhile was lost. It now removes the files it
   wrote itself, and a folder it made only when the folder is empty.
+- Two runs at the same time could lose what one of them wrote: two `append --to file:` runs on one
+  results file left one line, and two `confirm` runs in one checkout left one pair. Each run now
+  waits for the other and reads the file again before it writes. This holds on macOS and Linux;
+  where the system or the file system cannot lock a folder, a run writes as before.
 
 ## 0.1.3 — 2026-12-31
 

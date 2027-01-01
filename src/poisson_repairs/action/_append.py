@@ -16,6 +16,7 @@ import os
 import tempfile
 from dataclasses import dataclass
 
+from poisson_repairs._saved import one_writer
 from poisson_repairs.collect import CollectError, GitHubAccess
 from poisson_repairs.collect._collect import api_url_is_valid
 from poisson_repairs.collect._git import READ_ONLY, Git
@@ -38,7 +39,7 @@ from poisson_repairs.collect._records import (
     is_name,
     is_slug,
 )
-from poisson_repairs.report import Report, ReportError, report
+from poisson_repairs.report import Inputs, Report, ReportError, report
 from poisson_repairs.report._gather import read
 from poisson_repairs.report._records import EMPTY, RESULTS_UNREADABLE
 from poisson_repairs.report._report import _earlier_lines
@@ -221,15 +222,14 @@ class _Run:
         head = inputs.collected.document.head
         if head is None:
             raise ReportError(EMPTY, reason="empty")
+        if self.target.kind == "file":
+            return self.write_file(inputs, head)
         for attempt in range(1, _PUSHES + 1):
             found = self.line_for(held.data, head)
             if found is not None:
                 return Appended(head=head, written=False, line=found), None
             made = report(inputs, inferred=False, earlier=held.data)
             data = held.data + made.line.encode("ascii") + b"\n"
-            if self.target.kind == "file":
-                _write(self.target.name, data)
-                return Appended(head=head, written=True, line=made.line), made
             commit = self.commit(data, parent=held.tip, line=made.line, head=head)
             if self.push(commit):
                 return Appended(head=head, written=True, line=made.line), made
@@ -240,6 +240,18 @@ class _Run:
                 raise AppendError(PUSH, reason="push")
             held = self.read()
         raise AssertionError("unreachable")  # pragma: no cover
+
+    def write_file(self, inputs: Inputs, head: str) -> tuple[Appended, Report | None]:
+        """Add the line to a file on disk. No other run writes the file between the read here and
+        the rename, so the line goes after every line another run added while GitHub was read."""
+        with one_writer(os.path.dirname(os.path.abspath(self.target.name))):
+            held = self.read()
+            found = self.line_for(held.data, head)
+            if found is not None:
+                return Appended(head=head, written=False, line=found), None
+            made = report(inputs, inferred=False, earlier=held.data)
+            _write(self.target.name, held.data + made.line.encode("ascii") + b"\n")
+            return Appended(head=head, written=True, line=made.line), made
 
     # --- reading the file ------------------------------------------------------------------------
 
