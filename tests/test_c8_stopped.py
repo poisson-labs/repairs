@@ -21,6 +21,8 @@ CONFIRMED = ".poisson/repairs/confirmed.jsonl"
 
 #: One command, whole, which stops for the test just before its rename number `name`.
 STOPS = HEAD + '''
+import signal
+signal.signal(signal.SIGINT, signal.default_int_handler)  # ignored, when the tests run in the background
 real, left = os.replace, [int(name)]
 def rename(source, target, **more):
     left[0] -= 1
