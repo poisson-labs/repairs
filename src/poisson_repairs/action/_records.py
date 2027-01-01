@@ -130,6 +130,10 @@ BRANCH_IS_RESULTS = (
     "the branch to measure is the branch the results are kept on, which append never measures; "
     "nothing was written. Pass --branch the branch whose changes are measured."
 )
+BRANCH_BESIDE_RESULTS = (
+    "git cannot keep the results branch beside a branch whose name starts with the results "
+    "branch's name and a slash; nothing was written. Pass --branch another branch."
+)
 BRANCH_DETACHED = "the checkout is on no branch (a detached head); pass --branch with its name."
 INIT_NO_TREE = (
     "the checkout folder is not inside a git repository with a working tree; nothing was written."

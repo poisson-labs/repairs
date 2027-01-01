@@ -12,6 +12,7 @@ from poisson_repairs.collect._git import Git
 from poisson_repairs.collect._history import current_branch
 
 from ._records import (
+    BRANCH_BESIDE_RESULTS,
     BRANCH_DETACHED,
     BRANCH_IS_RESULTS,
     BRANCH_RULE,
@@ -35,9 +36,10 @@ def init(checkout: str | os.PathLike[str], *, branch: str | None) -> Inited:
     """Write `.github/workflows/poisson-repairs.yml` (`workflow_text` for the branch) and
     `.poisson/repairs.toml` (a template in which every line is a comment) at the top of the
     working tree `checkout` is in. `branch` is the branch to measure, or None for the one checked
-    out. The branch the results are kept on is refused (`branch`). A workflow already there with
-    the same bytes is left; one with other bytes is refused (`exists`) and nothing is written. A
-    settings file already there is never changed."""
+    out. The branch the results are kept on is refused, and so is one whose name starts with that
+    name and a slash (`branch`). A workflow already there with the same bytes is left; one with
+    other bytes is refused (`exists`) and nothing is written. A settings file already there is
+    never changed."""
     return write_both(checkout, branch=branch)[0]
 
 
@@ -67,8 +69,12 @@ def write_both(checkout: str | os.PathLike[str], *, branch: str | None) -> tuple
         raise AppendError(BRANCH_RULE, reason="branch")
     # The workflow appends to the default results branch, and `append` refuses a measured
     # branch that is its own target: such a workflow would fail on every push.
-    if name == DEFAULT_TO.removeprefix("branch:"):
+    results = DEFAULT_TO.removeprefix("branch:")
+    if name == results:
         raise AppendError(BRANCH_IS_RESULTS, reason="branch")
+    # Nor can git hold both branches: one name would be a file and a folder at once.
+    if name.startswith(results + "/"):
+        raise AppendError(BRANCH_BESIDE_RESULTS, reason="branch")
 
     text = workflow_text(name).encode("ascii")
     workflow = os.path.join(top, *WORKFLOW_PATH.split("/"))

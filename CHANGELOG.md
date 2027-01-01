@@ -54,6 +54,8 @@ All notable changes to Poisson Repairs are written here. The format follows
 - `append` stopped with `the run stopped on an unexpected UnicodeDecodeError.` when the head already
   had a line and another tool had written it again with letters outside ASCII. It now says that the
   head already has its line.
+- `init` wrote a workflow for a branch such as `poisson-repairs/trunk`, which could never push its
+  results: git keeps no `poisson-repairs` branch beside it. It now refuses such a branch.
 
 ## 0.1.3 — 2026-12-31
 

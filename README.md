@@ -731,7 +731,8 @@ writes two files at the top of the working tree and commits nothing:
 refused). Its name must be 1 to 200 ASCII letters, digits, `.`, `_`, `-` and `/`, so it is
 written into the workflow in single quotes with nothing to escape. The results branch,
 `poisson-repairs`, is refused as the branch to measure: `append` never measures the branch it
-writes to, so that workflow would fail on every push. `init` reads nothing of
+writes to, so that workflow would fail on every push. So is a branch whose name starts with
+`poisson-repairs/`: git keeps no two such branches in one repository. `init` reads nothing of
 GitHub and runs no git command but `rev-parse` and `symbolic-ref`. It prints one line per file,
 and then the commands that draw a page of the branch's numbers once the Action has run.
 Commit both files on the measured branch to start the Action.

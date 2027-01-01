@@ -26,6 +26,7 @@ tests/test_c8_github_requests.py
 tests/test_c8_github_text.py
 tests/test_c8_github_whole.py
 tests/test_c8_init.py
+tests/test_c8_init_beside_results.py
 tests/test_c8_init_results_branch.py
 tests/test_c8_init_undone.py
 tests/test_c8_key_twice.py
