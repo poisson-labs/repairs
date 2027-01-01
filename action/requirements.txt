@@ -2,7 +2,7 @@
 # every run installs the same files. Python 3.12, any platform. poisson-repairs itself is
 # installed after these, by its version alone, with --no-deps.
 # Made with: uv pip compile --universal --python-version 3.12 --generate-hashes --no-annotate
-# from poisson-graph==0.2.7 and poisson-prove==0.7.6.
+# from poisson-graph==0.2.7 and poisson-prove==0.7.7.
 linkify-it-py==2.2.3 \
     --hash=sha256:6f559c39c0a40dcb935f3b1e98c7ee6c82d9f1fe6da4d17bdc7be6276b1a647f \
     --hash=sha256:a0b0f5a80780d0898e414976c3f1aebba64247f2cdcefaa3f9565a8e1af7a767
@@ -155,9 +155,9 @@ platformdirs==4.16.0 \
 poisson-graph==0.2.7 \
     --hash=sha256:6cea1437e1902625ed475bb078fbf9a6b0f8abc23c943de2f3a0521d897a760b \
     --hash=sha256:77cb3cbb4bd9d8c40960b3bded388ed55596775d67ec4dfe6984d8151b587570
-poisson-prove==0.7.6 \
-    --hash=sha256:88f78ff2c89278630a796a4e96ca7b4e7d7b1e376e279055a0f4c2d6a94ded50 \
-    --hash=sha256:9c8a0a5b129aea6c92c376a7bc704dd8705cec92216bff9babd8f2a346b473b2
+poisson-prove==0.7.7 \
+    --hash=sha256:4c4528307e8b570346b0b0e481d66d13412779d944e108262ce5d06211879b89 \
+    --hash=sha256:5b2672bdb6d063083576d02b2567b46b3bb219920fbe252c3ab2a2d8176d8a91
 pyarrow==27.0.0 \
     --hash=sha256:01b5658433949da84b33d2ad0ef5daf9e03dc010b6daec7065d779fc299e38da \
     --hash=sha256:0454ecb883d0d86d8c3292c59c10d1db19d6e360851a8fcfb41d96f16a2dbbea \
