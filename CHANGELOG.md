@@ -6,6 +6,19 @@ All notable changes to Poisson Repairs are written here. The format follows
 
 ## Unreleased
 
+### Fixed
+
+- `dashboard` asked for `--repo` and `--branch` when the results file held one repository with more
+  than one branch, where `--branch` alone is enough. It now says `The results file holds more than
+  one branch; pass --branch.` and lists what the file holds. A file of more than one repository is
+  refused in the same words as before.
+- `report`, and `append`, which prints the same report, left out the rates by part of the system
+  without a word when `poisson.toml` at the measured commit did not load. They now say so under `By
+  part of the system`, and name the command that tells what is wrong with the file. The line holds
+  nothing of the file, and the results line and the `--json` documents are as they were.
+- With a window of one day the report, the page and `by-model`'s table said `1 days`. They now say
+  `1 day`.
+
 ## 0.1.3 — 2026-12-31
 
 Tested with: poisson-graph 0.2.7, poisson-prove 0.7.6, Python 3.11–3.14, git 2.24.0, 2.39.5 and

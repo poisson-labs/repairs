@@ -161,7 +161,9 @@ tags (`v1.2.3` by default) are kept with the landing each one holds.
 
 `poisson.toml` is Poisson Graph's setup file. A part's `repo` there has to be what follows the
 slash of `owner/name`, in lower case. When the file has parts and none of them is in the measured
-repo, `report` says which name it looked for and which names the file has.
+repo, `report` says which name it looked for and which names the file has. When the file at the
+measured commit does not load, `report` says that too, and names the command that tells what is
+wrong with it.
 
 A path is checked against `ignore`, then `tests_ci`, then `docs`; one that matches none is
 product. By default nothing is ignored, `tests_ci` is `tests/**`, `test/**`, `**/test_*.py`,
@@ -391,14 +393,14 @@ The blocks, in order. One marked "when" is left out otherwise.
 | `Share repaired by day` | the labeled curve at days 7 and 14 and at the window, each only once a landing has been on the branch that long; on a branch younger than 7 days, the one day the curve reaches; a sentence in its place until a landing has gone a whole day without a repair |
 | `Periods` | when a process change is declared: each period's rate, and each comparison |
 | `By class` | the labeled, revert and confirmed rates of product, tests and CI, and docs |
-| `By part of the system` | when a landing belongs to a part named in `poisson.toml`: the same per part. When the file has parts and none is in this repo: one line that says so |
+| `By part of the system` | when a landing belongs to a part named in `poisson.toml`: the same per part. When the file has parts and none is in this repo, or the file does not load: one line that says so |
 | `Suggested, not counted` | when the working tree has suggested pairs that are not confirmed |
 | `Limits` | three sentences, every time |
 
 At a terminal each repair is followed by two more lines, `Later:` and `Earlier:`, with the title of
 each change, cleaned as `candidates` cleans them. Into a pipe or a file the report holds no title.
 
-These sentences are fixed text, with the window's own number:
+These sentences are fixed text, with the window's own number, `1 day` for a window of one:
 
 - `At least 3 of the 230 changes at least 30 days old needed a repair within 30 days. Each is
   counted once, whether a Repairs line, a revert or a confirmed pair shows it, and the count is
@@ -433,6 +435,10 @@ These sentences are fixed text, with the window's own number:
   that the head's does not.
 - `poisson.toml has no part in a repo named shop. The repos its parts name: harbor, prices.` under
   `By part of the system`, or `None of its parts names a repo.` as its second half.
+- `poisson.toml at the measured commit does not load, so there are no rates by part. To see what is
+  wrong with it, run poisson-graph downstream --working-tree in its folder.` under the same
+  heading. That command reads the working tree and `report` reads the commit, so a file that is
+  mended and not committed still gives this line.
 - `No interval is given for this curve.`, or in place of the curve, `No change has gone
   a whole day without a repair yet, so there is no share.`, while every landing is less than a day
   old or was repaired within its first day.
@@ -1139,7 +1145,8 @@ and branches to pick from.
 | the file is not a results file | a landings document, a by-model or cost document, or a line of another command given to `--from` |
 | the results file is empty | a file of no bytes, as `git show` leaves when the results branch was not fetched |
 | no line for this repo and branch | a `--branch`, or a `--repo` and `--branch`, the file does not hold |
-| more than one repo or branch | the file holds several and none was picked, or two of its repos have the `--branch` given. The sentence lists every repo and branch the file holds |
+| more than one repo or branch | the file holds more than one repo and none was picked, or two of its repos have the `--branch` given. The sentence lists every repo and branch the file holds |
+| more than one branch | the file holds one repo with more than one branch and no `--branch` was given, which is the one option needed. The sentence lists the same |
 | a private document cannot be read, is of another kind, is newer, or is for another repo or branch | `--private` and `--cost`, each at most 16 MiB. A by-model document must name the same repo and branch; a cost document, which holds no branch, the same repo. Both name the repo without its owner, so two repos of one name under two owners are not told apart |
 | a private page inside a git checkout | below |
 | the page could not be written | the folder of `--out` is missing or not writable, or `--out` is a folder; and `--out` naming one of the inputs |

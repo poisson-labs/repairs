@@ -21,6 +21,11 @@ def told(*pairs: str) -> str:
     return db.SEVERAL.format(pairs=", ".join(pairs))
 
 
+def branches(*pairs: str) -> str:
+    """What a file of one repo says: the branch is the one option it takes."""
+    return db.BRANCHES.format(pairs=", ".join(pairs))
+
+
 @pytest.mark.parametrize("branch", ("main", "shop-till"))
 def test_c8_164_the_last_line_of_init_draws_the_page_of_each_measured_branch(tmp_path: Path, hub: Any, branch: str) -> None:
     repo, origin = a.world(tmp_path)
@@ -62,7 +67,37 @@ def test_c8_164_a_branch_two_repos_have_is_refused_and_every_pair_is_named() -> 
 
 def test_c8_164_the_refusal_names_each_pair_once_in_text_order() -> None:
     lines = [db.rich(n, branch=branch) for n, branch in enumerate(("trunk", "develop", "trunk", "main", "develop"))]
-    assert db.refusal(lambda: db.load(lines)) == ("several", told("acme/shop develop", "acme/shop main", "acme/shop trunk"))
+    assert db.refusal(lambda: db.load(lines)) == ("several", branches("acme/shop develop", "acme/shop main", "acme/shop trunk"))
+
+
+def test_c8_164_a_file_of_one_repo_asks_for_the_branch_alone_and_the_branch_is_enough() -> None:
+    lines = [db.rich(0), db.rich(1, branch="develop")]
+    reason, sentence = db.refusal(lambda: db.load(lines))
+    assert (reason, sentence) == ("several", "The results file holds more than one branch; pass --branch. It holds: acme/shop develop, acme/shop main.")
+    assert "--repo" not in sentence
+    for branch in ("develop", "main"):
+        assert len(db.load(lines, branch=branch).lines) == 1
+
+
+def test_c8_164_one_repo_spelled_in_two_cases_is_one_repo() -> None:
+    lines = [db.rich(0, repo="Acme/Shop"), db.rich(1, repo="acme/shop", branch="develop"), db.rich(2, repo="ACME/shop", branch="develop")]
+    for order in (lines, lines[:2]):
+        assert db.refusal(lambda: db.load(order)) == ("several", branches(f"{order[-1]['repo']} develop", "Acme/Shop main"))
+
+
+@pytest.mark.parametrize("repo, branch", (("acme/store", "main"), ("acme/store", "develop"), ("other/shop", "main"), ("other/shop", "develop")))
+def test_c8_164_a_file_of_two_repos_asks_for_both_options(repo: str, branch: str) -> None:
+    lines = [db.rich(0), db.rich(1, repo=repo, branch=branch)]
+    assert db.refusal(lambda: db.load(lines)) == (
+        "several",
+        f"The results file holds more than one repo or branch; pass --repo and --branch. It holds: acme/shop main, {repo} {branch}.",
+    )
+
+
+def test_c8_164_a_second_repo_anywhere_in_the_file_asks_for_both_options() -> None:
+    # Two branches of one repo, and one line of another: a branch alone may not be enough.
+    lines = [db.rich(0), db.rich(1, branch="develop"), db.rich(2, repo="other/thing", branch="trunk")]
+    assert db.refusal(lambda: db.load(lines)) == ("several", told("acme/shop develop", "acme/shop main", "other/thing trunk"))
 
 
 @pytest.mark.parametrize("name", ("x\x1b[2Jy", "a\u202eb", "two\nlines", "\ud800"))
@@ -85,7 +120,7 @@ def test_c8_164_the_command_says_what_each_option_needs(tmp_path: Path) -> None:
     done = lv.cli(*made.args(), "--repo", "acme/shop", cwd=made.root)
     assert done.code == 2 and "error: --repo is given only with --branch" in done.err
     done = lv.cli(*made.args(), cwd=made.root)
-    assert (done.code, done.err) == (1, f"poisson-repairs: {told('acme/shop develop', 'acme/shop main')}\n")
+    assert (done.code, done.err) == (1, f"poisson-repairs: {branches('acme/shop develop', 'acme/shop main')}\n")
     done = lv.cli(*made.args(), "--branch", "develop", cwd=made.root)
     assert (done.code, done.out, done.raw_err) == (0, "Wrote the dashboard from 1 results line.\n", b"")
     assert made.page().fact("Branch") == "develop"

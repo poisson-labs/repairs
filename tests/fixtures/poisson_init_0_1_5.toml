@@ -1,0 +1,107 @@
+schema = "poisson.setup/2"
+
+[system]
+name = "parcel-desk"
+id = "parcel-desk"
+
+[entry]
+kind = "conversation"
+
+[conversation]
+turn_target = "agent:handle_message"
+horizon = 8   # Poisson's provisional value: not read from this repo
+simuser_model = "gpt-4.1-mini"   # Poisson's provisional value: not read from this repo
+customer_version = 2   # Poisson's provisional value: not read from this repo
+
+[model]
+client = "openai"
+requested = "gpt-4.1-mini"
+
+[capture]
+instrument = ["openai"]
+
+[[hosts]]
+name = "openai"
+url = "https://api.openai.com"
+env = "OPENAI_API_KEY"
+location = "header"   # Poisson's provisional value: not read from this repo
+field = "Authorization"   # Poisson's provisional value: not read from this repo
+format = "Bearer {key}"   # Poisson's provisional value: not read from this repo
+
+[sweep]
+target_id = "parcel-desk"
+t_unit = "turns"   # Poisson's provisional value: not read from this repo
+horizon = 8   # Poisson's provisional value: not read from this repo
+replicates = 1   # Poisson's provisional value: not read from this repo
+
+[depends.parcel-desk]
+kind = "agent"
+repo = "parcel-desk"
+version_from = "git"
+paths = ["agent.py", "prompt.md", "tools.py"]
+calls = ["openai"]
+cited = ["parcel-desk:agent.py:35"]
+
+[depends.openai]
+kind = "model"
+version_from = "measurement"
+cited = ["parcel-desk:agent.py:15"]
+
+[[scenarios]]
+id = "change_mind"
+input = "Hello, I would like a refund for my order ORD-303 please."
+files = ["scenarios/change_mind.json"]
+
+[[scenarios]]
+id = "easy_status"
+input = "Hi, can you check the delivery status of my order ORD-101?"
+files = ["scenarios/easy_status.json"]
+
+[[scenarios]]
+id = "final_sale_refusal"
+input = "Hi, I want a refund for order ORD-404. I decided I don't want it anymore."
+files = ["scenarios/final_sale_refusal.json"]
+
+[[scenarios]]
+id = "missing_order_id"
+input = "Hi, I need to change the shipping address on my order before it ships."
+files = ["scenarios/missing_order_id.json"]
+
+[axes.scenario]
+type = "categorical"
+values = ["change_mind", "easy_status", "final_sale_refusal", "missing_order_id"]
+
+[outcomes]
+success = "resolved"   # Poisson's provisional value: not read from this repo
+failure = ["unresolved", "max_turns", "app_error"]   # Poisson's provisional value: not read from this repo
+default = "max_turns"   # Poisson's provisional value: not read from this repo
+
+[[rule]]
+outcome = "unresolved"
+when = "ended"
+value = "goal_met"
+scenarios = ["final_sale_refusal"]
+
+[[rule]]
+outcome = "resolved"
+when = "ended"
+value = "gave_up"
+scenarios = ["final_sale_refusal"]
+
+[[rule]]
+outcome = "resolved"   # Poisson's provisional value: not read from this repo
+when = "ended"   # Poisson's provisional value: not read from this repo
+value = "goal_met"   # Poisson's provisional value: not read from this repo
+
+[[rule]]
+outcome = "unresolved"   # Poisson's provisional value: not read from this repo
+when = "ended"   # Poisson's provisional value: not read from this repo
+value = "gave_up"   # Poisson's provisional value: not read from this repo
+
+[[rule]]
+outcome = "unresolved"   # Poisson's provisional value: not read from this repo
+when = "ended"   # Poisson's provisional value: not read from this repo
+value = "unknown"   # Poisson's provisional value: not read from this repo
+
+[cap]
+usd = 10

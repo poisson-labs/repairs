@@ -45,21 +45,21 @@ def test_c8_128_a_file_of_one_series_needs_no_option(tmp_path: Path) -> None:
 
 
 @pytest.mark.parametrize(
-    "others",
+    "others, sentence",
     (
-        [other(1)],
-        [other(1, repo="acme/shop", branch=MARKS["branch"])],
-        [other(1, repo="acme/shop", branch="Main")],
-        [other(1, repo="acme/store")],
-        [other(1, repo="acme2/shop")],
-        [other(1), other(3, repo="acme/shop", branch=MARKS["branch"])],
+        ([other(1)], db.SEVERAL),
+        ([other(1, repo="acme/shop", branch=MARKS["branch"])], db.BRANCHES),
+        ([other(1, repo="acme/shop", branch="Main")], db.BRANCHES),
+        ([other(1, repo="acme/store")], db.SEVERAL),
+        ([other(1, repo="acme2/shop")], db.SEVERAL),
+        ([other(1), other(3, repo="acme/shop", branch=MARKS["branch"])], db.SEVERAL),
     ),
     ids=("two repos", "two branches of one repo", "two branches that differ in case", "two names under one owner", "two owners of one name", "three series"),
 )
-def test_c8_128_a_file_of_more_than_one_series_is_refused_without_the_two_options(tmp_path: Path, others: list[dict[str, Any]]) -> None:
+def test_c8_128_a_file_of_more_than_one_series_is_refused_without_the_two_options(tmp_path: Path, others: list[dict[str, Any]], sentence: str) -> None:
     lines = [db.rich(0), *others, db.rich(2)]
     pairs = ", ".join(sorted({f"{made['repo']} {made['branch']}" for made in lines}))
-    several = db.SEVERAL.format(pairs=pairs)
+    several = sentence.format(pairs=pairs)
     assert db.refusal(lambda: db.load(lines)) == ("several", several)
     assert db.refusal(lambda: db.load(list(reversed(lines)))) == ("several", several)
     made = db.Files(tmp_path, lines)
