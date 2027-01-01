@@ -6,6 +6,41 @@ All notable changes to Poisson Repairs are written here. The format follows
 
 ## Unreleased
 
+## 0.1.4 — 2027-01-01
+
+Tested with: poisson-graph 0.2.7, poisson-prove 0.7.7, Python 3.11–3.14, git 2.24.0, 2.39.5 and
+2.56.1. The lowest versions allowed are still 0.1.2 and 0.7.1.
+
+This version holds fixes alone. It has no new command, option or key. The result document is still
+`poisson-repairs.result/1`, with the same JSON Schema, and its numbers are those of 0.1.3. 0.1.0 to
+0.1.3 read a file that holds lines of 0.1.4, and 0.1.4 a file that holds lines of theirs.
+
+**Two kinds of file that 0.1.3 took are refused now,** with the number of the line at fault:
+
+- a results file in which an entry of `new_links` has a field missing or damaged, `days` or `class`
+  for example. 0.1.3 looked at `from`, `to` and `basis` alone, and only for being texts;
+- a results file, a confirmed pairs file or a suggested pairs file with a line that gives one key
+  twice.
+
+No release of Poisson Repairs writes either, so only a file that another tool or a person wrote or
+changed can be refused for one of them. Mend the line that is named, and the file is read again.
+`dashboard` also refuses every count too large for the machine's numbers, over about 1.8 × 10^308,
+where 0.1.3 still drew the page for some.
+
+**If a script runs these commands:**
+
+- A command that has saved its file exits 0, also when it cannot print what it then says. It exited
+  1 before, or 120 when the reader of its pipe had gone.
+- `confirm` exits 1 when the pair would take its file over one mebibyte, and `init` when the branch's
+  name starts with `poisson-repairs/`. Both exited 0 before.
+
+**If the Action runs in your repository,** it stays on the version it has until its workflow names a
+later commit. The README says which line to change, under "`init` and the Action".
+
+### Changed
+
+- The Action installs poisson-repairs 0.1.4, with poisson-graph 0.2.7 and poisson-prove 0.7.7.
+
 ### Fixed
 
 - `dashboard` asked for `--repo` and `--branch` when the results file held one repository with more
@@ -46,8 +81,8 @@ All notable changes to Poisson Repairs are written here. The format follows
   taken before:** a results file, a confirmed pairs file or a suggested pairs file with such a
   line. No release of Poisson Repairs writes one.
 - `append`, `confirm`, `init`, `collect`, `dashboard`, `sessions collect` and `records collect`
-  exited 1 when they had saved their file and the line they print could not be written, for example
-  into a pipe whose reader had gone. They now exit 0.
+  exited 1 when they had saved their file and the line they print could not be written, or 120 when
+  it went into a pipe whose reader had gone. They now exit 0.
 - `report`, and `append` after it had saved its line, stopped with `the run stopped on an unexpected
   UnicodeEncodeError.` when the report held a character the output's encoding does not have. That
   character is now printed as `?`, as at a terminal.
