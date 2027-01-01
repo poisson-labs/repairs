@@ -187,9 +187,7 @@ def run(
         head = resolve_branch(git, name)
         if head is None:
             raise ReportError(EMPTY, reason="empty")
-        return _Run(git, folder, target, slug=slug, name=name, head=head).go(
-            repo=repo, branch=branch, github=github
-        )
+        return _Run(git, folder, target, slug=slug, name=name, head=head).go(github)
 
 
 class _Run:
@@ -205,17 +203,18 @@ class _Run:
         self.name = name
         self.head = head
 
-    def go(
-        self, *, repo: str | None, branch: str | None, github: GitHubAccess
-    ) -> tuple[Appended, Report | None]:
+    def go(self, github: GitHubAccess) -> tuple[Appended, Report | None]:
         held = self.read()
         found = self.line_for(held.data, self.head)
         if found is not None:
             return Appended(head=self.head, written=False, line=found), None
 
+        # The repo and the branch are the ones found above, whatever is checked out by now.
         # GitHub is read once; a retry computes the line again against the file as it then is.
         try:
-            inputs = read(self.folder, repo=repo, branch=branch, github=github, suggestions=False)
+            inputs = read(
+                self.folder, repo=self.slug, branch=self.name, github=github, suggestions=False
+            )
         except NotShown as error:
             sentence = github_access(error.status, token=error.token, offline=False)
             raise CollectError(sentence, reason=error.reason) from None

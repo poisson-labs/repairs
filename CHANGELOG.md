@@ -39,6 +39,8 @@ All notable changes to Poisson Repairs are written here. The format follows
   `--checkout` that `candidates` was given, so run as printed it was refused or looked at another
   branch. The command now ends in the options that were given, quoted for a shell. With neither
   given it is as it was, and so are the lines printed into a pipe or a file.
+- `append` looked up the branch and the repository twice, so a branch checked out while it ran got a
+  line in place of the one it had looked for. It now measures the ones it found at its start.
 
 ## 0.1.3 — 2026-12-31
 
