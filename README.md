@@ -256,6 +256,10 @@ tag, commit, person or token, and of a file's bad line it gives the line's numbe
 sentence of `dashboard` is the exception: when a results file holds several repos or branches, it
 lists them, so that one can be picked.
 
+Once a command has saved its file it exits 0, even when what it then prints cannot be written,
+because the reader of a pipe has gone or a disk is full. In the plain report, and in what `append`
+prints, a character the output's encoding does not have is printed as `?`.
+
 ## `report`
 
     poisson-repairs report [--checkout <dir>] [--repo <owner/name>] [--branch <name>]

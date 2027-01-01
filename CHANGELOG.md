@@ -45,6 +45,12 @@ All notable changes to Poisson Repairs are written here. The format follows
   `confirm` now refuse it and name the line, as `dashboard` does. **A file refused now that was
   taken before:** a results file, a confirmed pairs file or a suggested pairs file with such a
   line. No release of Poisson Repairs writes one.
+- `append`, `confirm`, `init`, `collect`, `dashboard`, `sessions collect` and `records collect`
+  exited 1 when they had saved their file and the line they print could not be written, for example
+  into a pipe whose reader had gone. They now exit 0.
+- `report`, and `append` after it had saved its line, stopped with `the run stopped on an unexpected
+  UnicodeEncodeError.` when the report held a character the output's encoding does not have. That
+  character is now printed as `?`, as at a terminal.
 
 ## 0.1.3 — 2026-12-31
 

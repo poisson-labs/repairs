@@ -5,6 +5,7 @@ from __future__ import annotations
 import sys
 from collections.abc import Mapping
 
+from poisson_repairs._saved import say_done
 from poisson_repairs.collect import CollectError, GitHubAccess
 from poisson_repairs.collect._command import DEFAULT_API_URL
 
@@ -39,6 +40,20 @@ def _for_terminal(text: str) -> str:
     """The text with `?` for each character the terminal's encoding does not have."""
     encoding = sys.stdout.encoding
     return text.encode(encoding, "replace").decode(encoding)
+
+
+def for_output(text: str) -> str:
+    """The text with `?` for each character the output's encoding does not have. An output that
+    takes them all, or that says itself what it writes for the others, is given the text as it
+    is."""
+    encoding = getattr(sys.stdout, "encoding", None)
+    if encoding is None:
+        return text
+    try:
+        text.encode(encoding, sys.stdout.errors or "strict")
+    except UnicodeEncodeError:
+        return _for_terminal(text)
+    return text
 
 
 def _print(text: str) -> int:
@@ -85,7 +100,7 @@ def run_report(
             named = titles(checkout, [i for one in shown for i in (one.repairing, one.repaired)])
             text = _for_terminal(render_titled(made, named))
         else:
-            text = render(made)
+            text = for_output(render(made))
     except (CollectError, ReportError) as error:
         return _refused(error)
     return _print(text)
@@ -131,4 +146,5 @@ def run_confirm(*, checkout: str, branch: str | None, repairing: str, repaired: 
         written = confirm(checkout, branch=branch, repairing=repairing, repaired=repaired)
     except (CollectError, ReportError) as error:
         return _refused(error)
-    return _print((RECORDED if written else ALREADY) + "\n")
+    say_done((RECORDED if written else ALREADY) + "\n")
+    return 0

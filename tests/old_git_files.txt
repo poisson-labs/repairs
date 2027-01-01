@@ -38,6 +38,7 @@ tests/test_c8_not_shown.py
 tests/test_c8_offline.py
 tests/test_c8_one_day.py
 tests/test_c8_other_repo_named.py
+tests/test_c8_output_fails.py
 tests/test_c8_paths_skipped.py
 tests/test_c8_private.py
 tests/test_c8_read_only.py

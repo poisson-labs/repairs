@@ -29,10 +29,10 @@ from ._local import (
     default_path,
     dumps,
     guarded,
-    say,
     whole,
     write_whole,
 )
+from ._saved import say_done
 
 #: The keys read of a log record, by its `type`. `a.b` is key `b` of the object at `a`, `[]` is
 #: each item of a list and `*` is each key of an object. A record of any other type is counted
@@ -432,7 +432,7 @@ def _run(source: str | None, out: str | None) -> int:
     write_whole(target, "".join(dumps(line) + "\n" for line in lines).encode("ascii"))
     skipped = sum(line["skipped_records"] for line in lines)
     bad = sum(line["bad_lines"] for line in lines)
-    say(
+    say_done(
         f"{len(lines)} session{'' if len(lines) == 1 else 's'} written; "
         f"{skipped} record{'' if skipped == 1 else 's'} passed over, "
         f"{bad} line{'' if bad == 1 else 's'} that could not be read.\n"

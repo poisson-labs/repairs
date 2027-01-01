@@ -5,9 +5,10 @@ from __future__ import annotations
 import sys
 from collections.abc import Mapping
 
+from poisson_repairs._saved import say_done
 from poisson_repairs.collect import CollectError
 from poisson_repairs.report import ReportError, render
-from poisson_repairs.report._command import _access
+from poisson_repairs.report._command import _access, for_output
 
 from ._append import run
 from ._init import write_both
@@ -27,12 +28,6 @@ def _refused(error: Exception) -> int:
     sys.stderr.write(f"poisson-repairs: {error}\n")
     sys.stderr.flush()
     return 1
-
-
-def _print(text: str) -> int:
-    sys.stdout.write(text)
-    sys.stdout.flush()
-    return 0
 
 
 def run_append(
@@ -57,9 +52,8 @@ def run_append(
         )
     except (AppendError, CollectError, ReportError) as error:
         return _refused(error)
-    if made is None:
-        return _print(ALREADY + "\n")
-    return _print(render(made) + APPENDED + "\n")
+    say_done(ALREADY + "\n" if made is None else for_output(render(made) + APPENDED + "\n"))
+    return 0
 
 
 def run_init(*, checkout: str, branch: str | None) -> int:
@@ -74,4 +68,5 @@ def run_init(*, checkout: str, branch: str | None) -> int:
         # The name needs no quoting: `init` takes letters, digits, `.`, `_`, `-` and `/`.
         SEE_THE_NUMBERS.format(branch=name),
     )
-    return _print("".join(line + "\n" for line in lines))
+    say_done("".join(line + "\n" for line in lines))
+    return 0

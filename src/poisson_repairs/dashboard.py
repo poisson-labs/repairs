@@ -26,6 +26,7 @@ from typing import Any
 from poisson_graph.defects import BASES, CLASSES, UNRESOLVED_REASONS
 
 from poisson_repairs import _local
+from poisson_repairs._saved import say_done
 from poisson_repairs.report import WORDS
 from poisson_repairs.report._render import (
     ANY_REPAIR,
@@ -971,7 +972,7 @@ def run(
         sys.stderr.write(f"{_local.PROG}: {refusal}\n")
         sys.stderr.flush()
         return 1
-    _local.say(
+    say_done(
         (_WROTE_PRIVATE if written.private else _WROTE).format(lines=_results_lines(written.lines))
     )
     return 0
